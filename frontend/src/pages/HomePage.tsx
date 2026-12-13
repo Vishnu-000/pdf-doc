@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CATEGORIES, CATEGORY_LIST } from '../registry/categories';
-import { ALL_TOOLS_METADATA } from '../registry';
+import { ACTIVE_TOOLS, ALL_TOOLS_METADATA } from '../registry';
 import { ToolCategory, ToolMetadata } from '../registry/types';
 import { Icon } from '../components/common/Icon';
 import {
@@ -39,7 +39,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectTool }) => {
           <Sparkles size={14} className="text-brand-500" />
           <span>Complete Privacy-First PDF Toolkit</span>
           <span className="w-1.5 h-1.5 rounded-full bg-brand-400" />
-          <span className="text-emerald-700 font-bold">10 Client Tools Ready</span>
+          <span className="text-emerald-700 font-bold">{Object.keys(ACTIVE_TOOLS).length} In-Browser Tools Ready</span>
         </div>
 
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
@@ -50,7 +50,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectTool }) => {
         </h1>
 
         <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto font-normal">
-          Merge, split, organize, rotate, watermark, and convert PDF documents directly in your browser. Fast, 100% free, and never uploaded to any remote server.
+          Merge, split, compress, protect, convert, OCR, compare, and chat with PDF documents directly in your browser. Fast, 100% free, and private.
         </p>
 
         {/* Search input in Hero */}
@@ -145,9 +145,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectTool }) => {
                           Popular
                         </span>
                       )}
-                      {tool.mode === 'server' && (
-                        <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
-                          Server / Soon
+                      {tool.badge === 'New' && (
+                        <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200/80">
+                          New
                         </span>
                       )}
                     </div>
@@ -213,7 +213,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectTool }) => {
             <div>
               <h4 className="text-sm font-bold text-slate-900">No Account or Limits</h4>
               <p className="text-xs text-slate-500 mt-1">
-                No signups, subscriptions, or file caps. Use all 10 client tools unconditionally on any device.
+                No signups, subscriptions, or file caps. Use all {Object.keys(ACTIVE_TOOLS).length} tools unconditionally on any device.
               </p>
             </div>
           </div>

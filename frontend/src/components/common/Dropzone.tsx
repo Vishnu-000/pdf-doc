@@ -58,6 +58,9 @@ export const Dropzone: React.FC<DropzoneProps> = ({
         if (type.startsWith('.')) {
           return f.name.toLowerCase().endsWith(type.toLowerCase());
         }
+        if (type === 'application/pdf') {
+          return f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+        }
         if (type.endsWith('/*')) {
           const prefix = type.replace('/*', '');
           return f.type.startsWith(prefix);

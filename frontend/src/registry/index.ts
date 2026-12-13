@@ -1,7 +1,7 @@
 import { ToolMetadata, ToolCategory } from './types';
 import React from 'react';
 
-// Phase 1 Client-side tools
+// Core & Organize tools
 import { mergeMetadata } from '../tools/merge/metadata';
 import { executeMerge } from '../tools/merge/logic';
 import { MergeComponent } from '../tools/merge/Component';
@@ -22,6 +22,11 @@ import { organizeMetadata } from '../tools/organize/metadata';
 import { executeOrganize } from '../tools/organize/logic';
 import { OrganizeComponent } from '../tools/organize/Component';
 
+import { batchPdfMetadata } from '../tools/batch-pdf/metadata';
+import { executeBatchPdf } from '../tools/batch-pdf/logic';
+import { BatchPdfComponent } from '../tools/batch-pdf/Component';
+
+// Edit tools
 import { rotateMetadata } from '../tools/rotate/metadata';
 import { executeRotate } from '../tools/rotate/logic';
 import { RotateComponent } from '../tools/rotate/Component';
@@ -34,22 +39,43 @@ import { watermarkMetadata } from '../tools/watermark/metadata';
 import { executeWatermark } from '../tools/watermark/logic';
 import { WatermarkComponent } from '../tools/watermark/Component';
 
+import { signMetadata } from '../tools/sign/metadata';
+import { executeSign } from '../tools/sign/logic';
+import { SignComponent } from '../tools/sign/Component';
+
+// Conversion tools
 import { jpgToPdfMetadata } from '../tools/jpg-to-pdf/metadata';
 import { executeJpgToPdf } from '../tools/jpg-to-pdf/logic';
 import { JpgToPdfComponent } from '../tools/jpg-to-pdf/Component';
+
+import { wordToPdfMetadata } from '../tools/word-to-pdf/metadata';
+import { executeWordToPdf } from '../tools/word-to-pdf/logic';
+import { WordToPdfComponent } from '../tools/word-to-pdf/Component';
+
+import { excelToPdfMetadata } from '../tools/excel-to-pdf/metadata';
+import { executeExcelToPdf } from '../tools/excel-to-pdf/logic';
+import { ExcelToPdfComponent } from '../tools/excel-to-pdf/Component';
+
+import { pptToPdfMetadata } from '../tools/ppt-to-pdf/metadata';
+import { executePptToPdf } from '../tools/ppt-to-pdf/logic';
+import { PptToPdfComponent } from '../tools/ppt-to-pdf/Component';
 
 import { pdfToJpgMetadata } from '../tools/pdf-to-jpg/metadata';
 import { executePdfToJpg } from '../tools/pdf-to-jpg/logic';
 import { PdfToJpgComponent } from '../tools/pdf-to-jpg/Component';
 
-// Phase 2 Tools
+import { pdfToWordMetadata } from '../tools/pdf-to-word/metadata';
+import { executePdfToWord } from '../tools/pdf-to-word/logic';
+import { PdfToWordComponent } from '../tools/pdf-to-word/Component';
+
+// Optimize & Security tools
 import { compressMetadata } from '../tools/compress/metadata';
 import { executeCompress } from '../tools/compress/logic';
 import { CompressComponent } from '../tools/compress/Component';
 
-import { signMetadata } from '../tools/sign/metadata';
-import { executeSign } from '../tools/sign/logic';
-import { SignComponent } from '../tools/sign/Component';
+import { repairMetadata } from '../tools/repair/metadata';
+import { executeRepair } from '../tools/repair/logic';
+import { RepairComponent } from '../tools/repair/Component';
 
 import { protectMetadata } from '../tools/protect/metadata';
 import { executeProtect } from '../tools/protect/logic';
@@ -59,9 +85,14 @@ import { unlockMetadata } from '../tools/unlock/metadata';
 import { executeUnlock } from '../tools/unlock/logic';
 import { UnlockComponent } from '../tools/unlock/Component';
 
-import { repairMetadata } from '../tools/repair/metadata';
-import { executeRepair } from '../tools/repair/logic';
-import { RepairComponent } from '../tools/repair/Component';
+// PDF Intelligence tools
+import { ocrPdfMetadata } from '../tools/ocr-pdf/metadata';
+import { executeOcrPdf } from '../tools/ocr-pdf/logic';
+import { OcrPdfComponent } from '../tools/ocr-pdf/Component';
+
+import { comparePdfMetadata } from '../tools/compare-pdf/metadata';
+import { executeComparePdf } from '../tools/compare-pdf/logic';
+import { ComparePdfComponent } from '../tools/compare-pdf/Component';
 
 import { aiSummaryMetadata } from '../tools/ai-summary/metadata';
 import { executeAiSummary } from '../tools/ai-summary/logic';
@@ -74,7 +105,7 @@ export interface ActiveToolDefinition {
   defaultOptions?: any;
 }
 
-// Active client and hybrid tools (Phase 1 + Phase 2)
+// All active in-browser tools
 export const ACTIVE_TOOLS: Record<string, ActiveToolDefinition> = {
   'merge-pdf': {
     metadata: mergeMetadata,
@@ -105,6 +136,18 @@ export const ACTIVE_TOOLS: Record<string, ActiveToolDefinition> = {
     execute: executeOrganize,
     Component: OrganizeComponent,
     defaultOptions: { pages: [] },
+  },
+  'batch-pdf': {
+    metadata: batchPdfMetadata,
+    execute: executeBatchPdf,
+    Component: BatchPdfComponent,
+    defaultOptions: {
+      action: 'rotate',
+      compressionLevel: 'recommended',
+      rotationAngle: 90,
+      watermarkText: 'CONFIDENTIAL',
+      protectPassword: '',
+    },
   },
   'rotate-pdf': {
     metadata: rotateMetadata,
@@ -137,31 +180,6 @@ export const ACTIVE_TOOLS: Record<string, ActiveToolDefinition> = {
       position: 'center',
     },
   },
-  'jpg-to-pdf': {
-    metadata: jpgToPdfMetadata,
-    execute: executeJpgToPdf,
-    Component: JpgToPdfComponent,
-    defaultOptions: {
-      pageOrientation: 'auto',
-      pageSize: 'a4',
-      margin: 'small',
-    },
-  },
-  'pdf-to-jpg': {
-    metadata: pdfToJpgMetadata,
-    execute: executePdfToJpg,
-    Component: PdfToJpgComponent,
-    defaultOptions: {
-      imageFormat: 'jpeg',
-      quality: 'normal',
-    },
-  },
-  'compress-pdf': {
-    metadata: compressMetadata,
-    execute: executeCompress,
-    Component: CompressComponent,
-    defaultOptions: { level: 'recommended' },
-  },
   'sign-pdf': {
     metadata: signMetadata,
     execute: executeSign,
@@ -173,11 +191,86 @@ export const ACTIVE_TOOLS: Record<string, ActiveToolDefinition> = {
       signatureHeight: 60,
     },
   },
+  'jpg-to-pdf': {
+    metadata: jpgToPdfMetadata,
+    execute: executeJpgToPdf,
+    Component: JpgToPdfComponent,
+    defaultOptions: {
+      pageOrientation: 'auto',
+      pageSize: 'a4',
+      margin: 'small',
+    },
+  },
+  'word-to-pdf': {
+    metadata: wordToPdfMetadata,
+    execute: executeWordToPdf,
+    Component: WordToPdfComponent,
+    defaultOptions: {
+      pageSize: 'a4',
+      margin: 'normal',
+      fontSize: 11,
+    },
+  },
+  'excel-to-pdf': {
+    metadata: excelToPdfMetadata,
+    execute: executeExcelToPdf,
+    Component: ExcelToPdfComponent,
+    defaultOptions: {
+      orientation: 'landscape',
+      pageSize: 'a4',
+      showGridlines: true,
+    },
+  },
+  'ppt-to-pdf': {
+    metadata: pptToPdfMetadata,
+    execute: executePptToPdf,
+    Component: PptToPdfComponent,
+    defaultOptions: {
+      aspectRatio: '16:9',
+      includeSlideNumbers: true,
+    },
+  },
+  'pdf-to-jpg': {
+    metadata: pdfToJpgMetadata,
+    execute: executePdfToJpg,
+    Component: PdfToJpgComponent,
+    defaultOptions: {
+      imageFormat: 'jpeg',
+      quality: 'normal',
+    },
+  },
+  'pdf-to-word': {
+    metadata: pdfToWordMetadata,
+    execute: executePdfToWord,
+    Component: PdfToWordComponent,
+    defaultOptions: {
+      preservePageBreaks: true,
+      includePageLabels: false,
+    },
+  },
+  'compress-pdf': {
+    metadata: compressMetadata,
+    execute: executeCompress,
+    Component: CompressComponent,
+    defaultOptions: { level: 'recommended' },
+  },
+  'repair-pdf': {
+    metadata: repairMetadata,
+    execute: executeRepair,
+    Component: RepairComponent,
+    defaultOptions: { mode: 'standard' },
+  },
   'protect-pdf': {
     metadata: protectMetadata,
     execute: executeProtect,
     Component: ProtectComponent,
-    defaultOptions: { password: '', confirmPassword: '' },
+    defaultOptions: {
+      password: '',
+      confirmPassword: '',
+      allowPrinting: true,
+      allowCopying: true,
+      allowModifying: false,
+    },
   },
   'unlock-pdf': {
     metadata: unlockMetadata,
@@ -185,11 +278,24 @@ export const ACTIVE_TOOLS: Record<string, ActiveToolDefinition> = {
     Component: UnlockComponent,
     defaultOptions: { password: '' },
   },
-  'repair-pdf': {
-    metadata: repairMetadata,
-    execute: executeRepair,
-    Component: RepairComponent,
-    defaultOptions: { mode: 'standard' },
+  'ocr-pdf': {
+    metadata: ocrPdfMetadata,
+    execute: executeOcrPdf,
+    Component: OcrPdfComponent,
+    defaultOptions: {
+      language: 'eng',
+      outputFormat: 'searchable-pdf',
+      enhanceContrast: true,
+    },
+  },
+  'compare-pdf': {
+    metadata: comparePdfMetadata,
+    execute: executeComparePdf,
+    Component: ComparePdfComponent,
+    defaultOptions: {
+      mode: 'both',
+      sensitivity: 'normal',
+    },
   },
   'ai-summary': {
     metadata: aiSummaryMetadata,
@@ -199,7 +305,7 @@ export const ACTIVE_TOOLS: Record<string, ActiveToolDefinition> = {
   },
 };
 
-// Complete catalog including future roadmap tools across all 7 categories
+// Complete catalog across all 7 categories
 export const ALL_TOOLS_METADATA: ToolMetadata[] = [
   // Organize PDF
   mergeMetadata,
@@ -207,6 +313,7 @@ export const ALL_TOOLS_METADATA: ToolMetadata[] = [
   removePagesMetadata,
   extractPagesMetadata,
   organizeMetadata,
+  batchPdfMetadata,
   // Edit PDF
   rotateMetadata,
   pageNumbersMetadata,
@@ -214,41 +321,12 @@ export const ALL_TOOLS_METADATA: ToolMetadata[] = [
   signMetadata,
   // Convert to PDF
   jpgToPdfMetadata,
-  {
-    id: 'word-to-pdf',
-    name: 'Word to PDF',
-    category: 'Convert to PDF',
-    description: 'Convert Microsoft Word DOC and DOCX documents to standard PDF format.',
-    iconName: 'FileText',
-    mode: 'server',
-    badge: 'Fast',
-    acceptedTypes: ['.doc', '.docx', 'application/msword'],
-    allowMultiple: false,
-  },
-  {
-    id: 'excel-to-pdf',
-    name: 'Excel to PDF',
-    category: 'Convert to PDF',
-    description: 'Turn Microsoft Excel spreadsheets (XLS, XLSX) into easy-to-read PDFs.',
-    iconName: 'Sheet',
-    mode: 'server',
-    acceptedTypes: ['.xls', '.xlsx'],
-    allowMultiple: false,
-  },
+  wordToPdfMetadata,
+  excelToPdfMetadata,
+  pptToPdfMetadata,
   // Convert from PDF
   pdfToJpgMetadata,
-  {
-    id: 'pdf-to-word',
-    name: 'PDF to Word',
-    category: 'Convert from PDF',
-    description: 'Convert PDF documents into editable DOC and DOCX Word documents.',
-    iconName: 'FileText',
-    mode: 'server',
-    badge: 'Popular',
-    acceptedTypes: ['application/pdf'],
-    allowMultiple: false,
-    popular: true,
-  },
+  pdfToWordMetadata,
   // Optimize PDF
   compressMetadata,
   repairMetadata,
@@ -256,17 +334,8 @@ export const ALL_TOOLS_METADATA: ToolMetadata[] = [
   protectMetadata,
   unlockMetadata,
   // PDF Intelligence
-  {
-    id: 'ocr-pdf',
-    name: 'OCR PDF',
-    category: 'PDF Intelligence',
-    description: 'Extract text from scanned PDF documents with optical character recognition.',
-    iconName: 'Eye',
-    mode: 'server',
-    badge: 'New',
-    acceptedTypes: ['application/pdf'],
-    allowMultiple: false,
-  },
+  ocrPdfMetadata,
+  comparePdfMetadata,
   aiSummaryMetadata,
 ];
 

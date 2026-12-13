@@ -84,23 +84,11 @@ export const ToolPage: React.FC<ToolPageProps> = ({
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold mb-3">
               <Clock size={13} />
-              <span>Server-Side Tool • Scheduled for Phase 2</span>
+              <span>Tool Notice</span>
             </div>
             <h2 className="text-2xl font-bold text-slate-900">{metadata.name}</h2>
             <p className="text-slate-600 text-sm max-w-md mx-auto mt-2">
               {metadata.description}
-            </p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 max-w-md mx-auto text-left space-y-2">
-            <span className="font-bold text-slate-800 flex items-center gap-1.5">
-              <Sparkles size={14} className="text-brand-500" /> Phase 1 Status:
-            </span>
-            <p>
-              In Phase 1, we prioritized the 10 pure client-side PDF tools (Merge, Split, Remove Pages, Extract Pages, Organize, Rotate, Page Numbers, Watermark, JPG to PDF, PDF to JPG).
-            </p>
-            <p>
-              The FastAPI backend and Redis/RQ worker scaffold are in place and ready for {metadata.name} in Phase 2!
             </p>
           </div>
 
@@ -109,7 +97,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({
             onClick={onNavigateHome}
             className="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl transition-all shadow-sm"
           >
-            Explore Active Phase 1 Tools
+            Explore All PDF Tools
           </button>
         </div>
       )}

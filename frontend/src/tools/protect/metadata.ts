@@ -6,7 +6,7 @@ export const protectMetadata: ToolMetadata = {
   category: 'PDF Security',
   description: 'Encrypt your PDF document with a secure password to prevent unauthorized access.',
   iconName: 'Lock',
-  mode: 'server',
+  mode: 'client',
   badge: 'Popular',
   acceptedTypes: ['application/pdf'],
   allowMultiple: false,

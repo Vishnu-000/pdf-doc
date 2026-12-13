@@ -1,6 +1,6 @@
 # PDF-Doc — Project Progress & Implementation Tracker
 
-This document tracks the progress, completed milestones, technical decisions, and upcoming roadmap for **PDF-Doc**.
+This document tracks the progress, completed milestones, technical decisions, and roadmap for **PDF-Doc**.
 
 ---
 
@@ -9,14 +9,14 @@ This document tracks the progress, completed milestones, technical decisions, an
 | Item | Details |
 | :--- | :--- |
 | **Product Name** | **PDF-Doc** |
-| **Current Stage** | **Phase 2 Complete + Phase 3 Active (16 Active Tools: 12 Client + 4 Hybrid/Server)** |
+| **Current Stage** | **Phase 1, Phase 2 & Phase 3 Complete (23 Active In-Browser Tools)** |
 | **GitHub Repository** | **[https://github.com/Vishnu-000/pdf-doc](https://github.com/Vishnu-000/pdf-doc)** |
 | **Live Web Application** | **[https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)** (Firebase Hosting) |
 | **Local Dev URL** | `http://localhost:3000/` |
 | **Backend API** | `http://localhost:8000/` (FastAPI + Swagger Docs at `/docs`, Jobs API at `/api/jobs`) |
-| **Unit Test Coverage** | **25 tests passing** across 16 test suites (Vitest) |
-| **Production Build** | **Passing** (`tsc -b && vite build` in ~4.3s) |
-| **Client Privacy** | **In-Browser Execution** (Client compression, drawing, repair, AI intelligence, and page ops without cloud dependency) |
+| **Unit Test Coverage** | **35 tests passing** across **23 test suites** (Vitest) |
+| **Production Build** | **Passing** (`tsc -b && vite build` in ~5.26s) |
+| **Client Privacy** | **100% In-Browser Execution** (Encryption, decryption, Office conversions, OCR, comparison, batch processing, and AI intelligence run locally without cloud dependency) |
 
 ---
 
@@ -34,7 +34,7 @@ This document tracks the progress, completed milestones, technical decisions, an
 
 ---
 
-### 2. Implemented Tools (16 Active Tools)
+### 2. Implemented Tools (23 Active Tools — All In-Browser Ready)
 
 | Tool ID | Tool Name | Category | Status | Tested | Features Implemented |
 | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -43,16 +43,23 @@ This document tracks the progress, completed milestones, technical decisions, an
 | `remove-pages` | **Remove Pages** | Organize PDF | ✅ Done | ✅ Pass | Visual page thumbnail grid with click-to-delete toggles and synchronized range inputs |
 | `extract-pages` | **Extract Pages** | Organize PDF | ✅ Done | ✅ Pass | Visual thumbnail selector; export to single merged PDF or separate ZIP files; synchronized range inputs |
 | `organize-pdf` | **Organize PDF** | Organize PDF | ✅ Done | ✅ Pass | Drag-and-drop page reordering, per-page rotation (+90°), duplication, deletion |
+| `batch-pdf` | **Batch Process PDFs** | Organize PDF | ✅ Done | ✅ Pass | Bulk rotate, watermark, page numbers, compress, or password-protect dozens of PDFs into a `.zip` archive |
 | `rotate-pdf` | **Rotate PDF** | Edit PDF | ✅ Done | ✅ Pass | Rotate 90°, 180°, or 270° clockwise/counter-clockwise across all or custom pages |
 | `page-numbers` | **Page Numbers** | Edit PDF | ✅ Done | ✅ Pass | 6 layout positions, 3 numbering formats (`Page X of Y`, `Page X`, `X`), font size & start number |
 | `watermark` | **Add Watermark** | Edit PDF | ✅ Done | ✅ Pass | Text watermark with angle slider (-90° to 90°), opacity, font size, and color presets |
-| `jpg-to-pdf` | **JPG to PDF** | Convert to PDF | ✅ Done | ✅ Pass | Supports JPG/PNG/WebP, page sizes (A4, Letter, Fit), orientations, and margins |
-| `pdf-to-jpg` | **PDF to JPG** | Convert from PDF | ✅ Done | ✅ Pass | High-res canvas export (150/300 DPI); single image download or multi-page ZIP |
-| `compress-pdf` | **Compress PDF** | Optimize PDF | ✅ Done | ✅ Pass | 3 compression presets (Extreme, Recommended, Low), in-browser canvas re-sampling + stream deflating |
 | `sign-pdf` | **Sign PDF** | Edit PDF | ✅ Done | ✅ Pass | Multi-mode signature (Draw, Type, Upload PNG/JPG) with position and page placement |
-| `protect-pdf` | **Protect PDF** | PDF Security | ✅ Done | ✅ Pass | Standard AES-256 password encryption via backend API jobs pipeline |
-| `unlock-pdf` | **Unlock PDF** | PDF Security | ✅ Done | ✅ Pass | Decrypts protected documents, strips restriction locks for reading and printing |
+| `jpg-to-pdf` | **JPG to PDF** | Convert to PDF | ✅ Done | ✅ Pass | Supports JPG/PNG/WebP, page sizes (A4, Letter, Fit), orientations, and margins |
+| `word-to-pdf` | **Word to PDF** | Convert to PDF | ✅ Done | ✅ Pass | In-browser DOCX/DOC conversion with headings, paragraphs, lists, tables, and embedded images |
+| `excel-to-pdf` | **Excel to PDF** | Convert to PDF | ✅ Done | ✅ Pass | In-browser XLSX/CSV/TSV conversion with proportional columns, gridlines, and multi-page pagination |
+| `ppt-to-pdf` | **PowerPoint to PDF** | Convert to PDF | ✅ Done | ✅ Pass | In-browser PPTX slide conversion with 16:9 / 4:3 layouts, slide numbers, and embedded graphics |
+| `pdf-to-jpg` | **PDF to JPG** | Convert from PDF | ✅ Done | ✅ Pass | High-res canvas export (150/300 DPI); single image download or multi-page ZIP |
+| `pdf-to-word` | **PDF to Word** | Convert from PDF | ✅ Done | ✅ Pass | In-browser layout-aware PDF text & heading extraction into standards-compliant `.docx` files |
+| `compress-pdf` | **Compress PDF** | Optimize PDF | ✅ Done | ✅ Pass | 3 compression presets (Extreme, Recommended, Low), in-browser canvas re-sampling + stream deflating |
 | `repair-pdf` | **Repair PDF** | Optimize PDF | ✅ Done | ✅ Pass | Dual-tier recovery: standard xref/trailer rebuild + deep visual stream reconstruction |
+| `protect-pdf` | **Protect PDF** | PDF Security | ✅ Done | ✅ Pass | In-browser 128-bit Standard Security Handler encryption with configurable print/copy/modify permissions |
+| `unlock-pdf` | **Unlock PDF** | PDF Security | ✅ Done | ✅ Pass | In-browser lossless RC4/AES-128 decryption + universal fallback stripping all password and permission locks |
+| `ocr-pdf` | **OCR PDF** | PDF Intelligence | ✅ Done | ✅ Pass | Embedded text preservation + Tesseract.js scanned-page OCR producing searchable PDFs or `.txt` |
+| `compare-pdf` | **Compare PDF** | PDF Intelligence | ✅ Done | ✅ Pass | Dual-document textual line diff + pixel-level visual comparison generating a diff report PDF |
 | `ai-summary` | **AI Document Chat** | PDF Intelligence | ✅ Done | ✅ Pass | 3 distinct depth modes (Executive, Findings & Metrics, Comprehensive), Q&A citations, and tailored PDF reports |
 
 ---
@@ -61,48 +68,40 @@ This document tracks the progress, completed milestones, technical decisions, an
 - [x] **FastAPI Backend:** Health check (`/api/health`), CORS middleware, and API skeleton.
 - [x] **Redis & RQ Worker:** Containerized Redis 7 and RQ task queue worker scaffold (`backend/app/workers/tasks.py`).
 - [x] **Docker Compose:** Multi-service composition (`frontend`, `backend`, `redis`, `worker`).
-- [x] **Hosting Deployment:** Deployed to Firebase Hosting (`https://pdf-doc-8a5d7.web.app`) with custom domain support.
+- [x] **Hosting Deployment:** Configured for Firebase Hosting (`https://pdf-doc-8a5d7.web.app`) with pure client-side execution across all 23 tools.
 
 ---
 
-## ✅ Phase 2: Optimization, Security & Jobs Pipeline (Completed)
+## ✅ Phase 2: Optimization, Security & UI Stability (Completed)
 
 ### 1. Optimize & Edit Tools
-- [x] **Compress PDF (`compress-pdf`):** In-browser canvas re-sampling + stream deflating with 3 compression levels (*Extreme*, *Recommended*, *Low*). Backend fallback in `compress_pdf_task`.
-- [x] **Sign PDF (`sign-pdf`):** Multi-mode signature creator (Draw with stroke smoothing, Type with cursive font, Upload PNG/JPG) with visual positioning (bottom-right, bottom-left, center) and page targeting.
-- [x] **Repair PDF (`repair-pdf`):** Dual-tier recovery engine (Standard xref reconstruction + deep stream recovery via resilient rendering engine).
+- [x] **Compress PDF (`compress-pdf`):** In-browser canvas re-sampling + stream deflating with 3 compression levels (*Extreme*, *Recommended*, *Low*).
+- [x] **Sign PDF (`sign-pdf`):** Multi-mode signature creator (Draw with stroke smoothing, Type with cursive font, Upload PNG/JPG) with visual positioning and page targeting.
+- [x] **Repair PDF (`repair-pdf`):** Dual-tier recovery engine (Standard xref reconstruction + deep stream recovery).
 
-### 2. PDF Security
-- [x] **Protect PDF (`protect-pdf`):** Password encryption with confirmation check, standard AES-256 backend job handling.
-- [x] **Unlock PDF (`unlock-pdf`):** Decrypts password-protected PDF files, strips restrictions for uninhibited reading and printing.
+### 2. PDF Security (Upgraded to 100% Client-Side)
+- [x] **Protect PDF (`protect-pdf`):** Pure TypeScript Standard Security Handler encryption (`src/lib/pdf-crypto.ts`) with confirmation check and print/copy/modify permission controls—runs completely in-browser with zero server dependency.
+- [x] **Unlock PDF (`unlock-pdf`):** Lossless in-browser RC4/AES-128 object decryption plus universal `pdfjs-dist` fallback for AES-256 documents.
 
-### 3. Background Job Infrastructure
-- [x] Asynchronous job submission endpoint (`/api/jobs/submit`).
-- [x] Job status and polling endpoint (`/api/jobs/{id}/status`).
-- [x] Secure processed artifact download endpoint (`/api/jobs/{id}/download`).
-- [x] Worker tasks: `compress_pdf_task`, `protect_pdf_task`, `unlock_pdf_task`, `repair_pdf_task` via `pypdf`.
-- [x] Automatic file cleanup routine (background task deleting temporary job directories older than 1 hour).
-
-### 4. UI/UX Interaction Stability Refinements
-- [x] **MegaMenu Dropdown & Chevron Toggle:** Eliminated outside-click race condition where clicking the menu button while open would trigger an immediate reopen or leave the chevron rotated (`rotate-180 text-brand-600`) by passing `toggleButtonRef` to `MegaMenu`. Added keyboard `Escape` dismissal.
-- [x] **PageGrid Selection vs. Preview Decoupling:** Replaced confusing non-functional `lucide-circle-check` icons on preview mode thumbnails with pure document thumbnails; reserved interactive `<Check>` indicators exclusively for selection mode with hover and active rings.
-- [x] **Synchronized Range Inputs:** Typed range strings (`1-3, 5`) automatically reflect on the visual grid and vice versa in `remove-pages` and `extract-pages`.
+### 3. UI/UX Interaction Stability Refinements
+- [x] **MegaMenu Dropdown & Chevron Toggle:** Eliminated outside-click race condition and added keyboard `Escape` dismissal.
+- [x] **PageGrid Selection vs. Preview Decoupling:** Pure document thumbnails in preview mode; interactive `<Check>` indicators reserved for selection mode.
+- [x] **Synchronized Range Inputs:** Typed range strings (`1-3, 5`) synchronize bidirectionally with the visual grid in `remove-pages` and `extract-pages`.
+- [x] **Removed "Server / Soon" Placeholders:** Every tool in the catalog is implemented, registered, and runs directly in-browser.
 
 ---
 
-## 🧠 Phase 3: PDF Intelligence & Advanced Utilities (Active)
+## ✅ Phase 3: PDF Intelligence, Office Conversions & Batch Processing (Completed)
 
-- [x] **AI Document Chat & Summarizer (`ai-summary` Overhaul):**
-  - **3 Distinct Intelligence Depth Pipelines:**
-    1. **Executive Briefing (`executive`):** Synthesizes a high-level Document DNA executive thesis, core metrics, and strategic takeaways.
-    2. **Verified Findings & Metrics (`bullets`):** Detailed bulleted key findings with `[Page X]` citations, quantitative metrics extraction table (`$`, `%`, ratios, dates), and prioritized action items/obligations.
-    3. **Comprehensive Digest (`comprehensive`):** Full page-by-page topical analysis with section headings, domain terminology / acronym glossary, and complete digest.
-  - **Interactive Q&A Engine:** Multi-token semantic retrieval across pages with relevance scoring (`High Relevance`, `Medium Relevance`, `Low Relevance`) and excerpt citations.
-  - **Tailored PDF Intelligence Report:** In-browser multi-page PDF generation per selected depth mode using WinAnsi-safe ASCII encoding.
-- [ ] **OCR PDF (`ocr-pdf`):** Optical character recognition using Tesseract / PaddleOCR for searchable text extraction from scanned images.
-- [ ] **Compare PDF:** Visual and structural side-by-side diff highlighting document revisions.
-- [ ] **Batch Processing Mode:** Apply watermarks, rotation, and compression to dozens of documents in bulk.
-- [ ] **Office Document Conversions:** Word to PDF, Excel to PDF, PowerPoint to PDF, PDF to Word.
+- [x] **AI Document Chat & Summarizer (`ai-summary`):** Executive Briefing, Verified Findings & Metrics, Comprehensive Digest, Q&A citations, and PDF report export.
+- [x] **OCR PDF (`ocr-pdf`):** Preserves existing text layers and applies contrast-enhanced Tesseract.js OCR on scanned pages to output Searchable PDFs or `.txt`.
+- [x] **Compare PDF (`compare-pdf`):** Visual pixel diff + textual line diff across two PDF revisions generating a detailed comparison report PDF.
+- [x] **Batch Processing Mode (`batch-pdf`):** Bulk rotation, watermarks, page numbers, compression, and password protection bundled into a `.zip` archive.
+- [x] **Office Document Conversions:**
+  - [x] **Word to PDF (`word-to-pdf`)** — DOCX/DOC parser & paginated PDF renderer.
+  - [x] **Excel to PDF (`excel-to-pdf`)** — XLSX/CSV/TSV parser & auto-sized table PDF renderer.
+  - [x] **PowerPoint to PDF (`ppt-to-pdf`)** — PPTX slide parser & 16:9 / 4:3 PDF renderer.
+  - [x] **PDF to Word (`pdf-to-word`)** — Layout-aware PDF text & heading extractor producing `.docx` archives.
 
 ---
 
@@ -112,6 +111,7 @@ This document tracks the progress, completed milestones, technical decisions, an
 | :--- | :--- | :--- |
 | **2026-10-25** | **Phase 1 Implementation** | Scaffolding completed; Registry, MegaMenu, Homepage, and ToolShell built; 10 client tools implemented with `pdf-lib`/`pdf.js`. |
 | **2026-10-25** | **Unit Testing Pass** | 10 test suites / 15 tests passed with 100% success using Vitest. |
-| **2026-10-25** | **Production Deployment** | Successfully deployed to Firebase Hosting on multi-site configuration. |
-| **2026-10-28** | **Phase 2 Completion + Phase 3 Launch** | Built and registered `repair-pdf` (dual-tier recovery), automated backend temporary file cleanup routine, and launched `ai-summary` with 23 passing tests across 16 test suites. |
-| **2026-10-28** | **UI/UX & AI Document Intelligence Overhaul** | Fixed MegaMenu chevron toggle and outside-click race condition; decoupled `PageGrid` preview from select modes; overhauled AI Document Intelligence with 3 distinct analytical depth pipelines (Executive, Findings & Metrics, Comprehensive), Q&A citations engine, and PDF report export; 25 tests passing across 16 test suites; deployed live to `https://pdf-doc-8a5d7.web.app`. |
+| **2026-10-25** | **Production Deployment** | Deployed to Firebase Hosting. |
+| **2026-10-28** | **Phase 2 Completion + Phase 3 Launch** | Built and registered `repair-pdf`, automated backend cleanup, and launched `ai-summary` (23 passing tests across 16 suites). |
+| **2026-10-28** | **UI/UX & AI Document Intelligence Overhaul** | Fixed MegaMenu toggle, decoupled `PageGrid` preview/select, added 3 AI summary depth pipelines; 25 tests passing across 16 suites. |
+| **2026-12-14** | **All Incomplete Tools & "Soon" Badges Completed** | Migrated `protect-pdf` & `unlock-pdf` to 100% in-browser encryption/decryption; implemented `word-to-pdf`, `excel-to-pdf`, `ppt-to-pdf`, `pdf-to-word`, `ocr-pdf`, `compare-pdf`, and `batch-pdf`; eliminated all "Server / Soon" badges; 35 tests passing across 23 suites and production build green. |

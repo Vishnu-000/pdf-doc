@@ -2,78 +2,85 @@
 
 📦 **GitHub Repository:** [https://github.com/Vishnu-000/pdf-doc](https://github.com/Vishnu-000/pdf-doc)  
 🌐 **Live Web Application:** [https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)  
-📋 **Implementation & Roadmap Tracker:** See [PROGRESS.md](PROGRESS.md) for full phase breakdown, test matrices, and roadmap.
+📋 **Implementation & Roadmap Tracker:** See [PROGRESS.md](PROGRESS.md) for full phase breakdown, test matrices, and architecture notes.
 
-> **Current Status:** 🚀 **Phase 2 Complete + Phase 3 Active — 16 Active Tools**  
-> 12 Pure Client-Side Tools + 4 Hybrid/Server Tools (Compress, Sign, Protect, Unlock, Repair, AI Document Intelligence) and FastAPI Job Queue.  
-> 🧪 **25 Unit Tests Passing** across 16 test suites with Vitest.
+> **Current Status:** 🚀 **All 23 Tools Active & 100% In-Browser Ready**  
+> Complete privacy-first PDF & Office document toolkit with zero server uploads required.  
+> 🧪 **35 Unit Tests Passing** across **23 test suites** with Vitest (`tsc -b && vite build` green).
 
 ---
 
-**PDF-Doc** is a professional, privacy-first, all-in-one PDF utility suite inspired by iLovePDF's intuitive UX. Document processing operations prioritize **client-side in-browser execution** using `pdf-lib` and `pdf.js`, complemented by a high-throughput **FastAPI + RQ asynchronous jobs engine** for advanced operations.
+**PDF-Doc** is a professional, privacy-first, all-in-one PDF utility suite inspired by iLovePDF's intuitive UX. All **23 tools** execute **100% client-side in your browser** using `pdf-lib`, `pdf.js`, `jszip`, and pure TypeScript cryptography/OOXML engines—complemented by an optional **FastAPI + Redis/RQ** backend scaffold for self-hosted deployments.
 
 ## 🚀 Key Highlights & Architecture
 
-- **Tool-Registry Pattern:** Every tool is self-contained in `frontend/src/tools/<id>/` with metadata (`id`, `name`, `category`, `icon`, `mode: client | server`). The dynamic Homepage Grid, Category Filter Pills, and Header Mega-Menu are automatically generated from this registry.
-- **Universal ToolShell Wizard:** Standardized 4-step workflow:
-  1. **Upload:** Responsive drag-and-drop zone with format validation.
-  2. **Workspace & Options:** Interactive page thumbnail grid (with drag-and-drop reordering, rotation, deletion, duplication) and a dedicated parameter sidebar.
+- **Tool-Registry Pattern:** Every tool is self-contained in `frontend/src/tools/<id>/` with metadata (`id`, `name`, `category`, `icon`, `mode`), pure processing logic, unit tests, and UI options panel. The Homepage Grid, Category Filter Pills, Search Dropdown, and Header Mega-Menu are generated dynamically from `frontend/src/registry/index.ts`.
+- **Universal `ToolShell` Wizard:** Standardized 4-step workflow:
+  1. **Upload:** Responsive drag-and-drop zone with format and multi-file validation.
+  2. **Workspace & Options:** Interactive page thumbnail grid (drag-and-drop reordering, rotation, deletion, duplication), multi-file queue, or document readiness card paired with a parameter sidebar.
   3. **Progress:** Deterministic real-time progress bar.
-  4. **Result:** Success banner, download button with custom filenames, and file size statistics.
-- **Client-Side Privacy:** In-browser execution for organizing, editing, signing, lightweight compression, document repair, and document intelligence. Zero document uploads required for all client tools.
-- **AI Document Intelligence Engine:** In-browser text extraction with 3 distinct analytical pipelines:
-  - **Executive Briefing:** High-level narrative, Document DNA metrics, and strategic takeaways.
-  - **Verified Findings & Metrics:** Cited takeaways (`[Page X]`), quantitative figures table (`$`, `%`, ratios, dates), and actionable obligations.
-  - **Comprehensive Digest:** Page-by-page section breakdown, domain terminology glossary, and full structured digest.
-  - **Interactive Q&A:** Semantic search citations with relevance scoring and downloadable tailored PDF reports.
-- **Polished UI/UX Design System:** 
-  - Dynamic MegaMenu catalog with robust click-outside handling and keyboard accessibility (`Escape`).
-  - Decoupled `PageGrid` modes (clean thumbnails in `preview` mode vs. high-visibility `<Check>` indicators in `select` mode).
-  - Synchronized typed page-range inputs (`1-3, 5`) with visual grid selection.
-- **Asynchronous Jobs API:** FastAPI `/api/jobs` pipeline with Redis queue for heavy server compression, repair, and encryption tasks, featuring automated file expiration cleanup (background task purging jobs older than 1 hour).
+  4. **Result:** Success summary, output file stats, and instant download.
+- **In-Browser PDF Security:** Pure TypeScript Standard Security Handler encryption (`protect-pdf`) with configurable print/copy/modify permissions, and lossless RC4/AES-128 + universal `pdfjs-dist` decryption (`unlock-pdf`).
+- **In-Browser Office Conversions:**
+  - **Word to PDF** (`.docx`/`.doc` headings, paragraphs, lists, tables, embedded images)
+  - **Excel to PDF** (`.xlsx`/`.csv`/`.tsv` auto-sized tables & gridlines)
+  - **PowerPoint to PDF** (`.pptx` 16:9 & 4:3 slides with titles, bullets, embedded graphics)
+  - **PDF to Word** (layout-aware text & heading reconstruction into `.docx`)
+- **PDF Intelligence & Bulk Workflows:**
+  - **OCR PDF:** Preserves existing text layers and applies contrast-enhanced Tesseract.js OCR on scanned pages to produce Searchable PDFs or `.txt`.
+  - **Compare PDF:** Dual-document textual line diff + pixel-level visual diff generating a PDF comparison report.
+  - **Batch Process PDFs:** Bulk rotate, watermark, page-number, compress, or password-protect multiple PDFs into a `.zip` archive.
+  - **AI Document Chat:** Executive Briefing, Verified Findings & Metrics, Comprehensive Digest, interactive Q&A citations, and tailored PDF report export.
+- **Polished UI/UX Design System:** Dynamic MegaMenu catalog with outside-click and `Escape` dismissal, decoupled `PageGrid` preview/select modes, and bidirectional range inputs (`1-3, 5`).
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v3.4
-- **PDF Engines:** `pdf-lib` (PDF manipulation, merging, splitting, drawing, image embedding, report generation) + `pdfjs-dist` (canvas thumbnail rendering, PDF to JPG, and in-browser text extraction) + `jszip` (batch exports)
-- **Backend API & Queue:** FastAPI (Python 3.12) + Uvicorn + `pypdf` + Redis 7 + RQ Worker
+- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v3.4 + Lucide Icons
+- **PDF & Document Engines:** `pdf-lib`, `pdfjs-dist`, `jszip`, pure TypeScript PDF crypto (`src/lib/pdf-crypto.ts`), and OOXML parser/builder (`src/lib/office-utils.ts`)
+- **Testing & Quality:** Vitest + TypeScript (`tsc -b`) + Oxlint
+- **Optional Backend API & Queue:** FastAPI (Python 3.12) + Uvicorn + `pypdf` + Redis 7 + RQ Worker
 - **Hosting & Deployment:** Firebase Hosting (`https://pdf-doc-8a5d7.web.app`) + Docker Compose
 
 ---
 
-## 📂 Active Tools Catalog (16 Tools)
+## 📂 Active Tools Catalog (23 In-Browser Tools)
 
 | Tool | Category | Mode | Features |
 | :--- | :--- | :---: | :--- |
-| **Merge PDF** | Organize PDF | Client | Drag-and-drop multi-file ordering, merge into a single PDF |
-| **Split PDF** | Organize PDF | Client | Split by custom page ranges or extract all pages into a ZIP archive |
-| **Remove Pages** | Organize PDF | Client | Visual page selection grid; click pages to delete; synchronized range inputs |
-| **Extract Pages** | Organize PDF | Client | Visual thumbnail selection; export as one PDF or separate PDFs in a ZIP; synchronized range inputs |
-| **Organize PDF** | Organize PDF | Client | Drag-and-drop thumbnail reordering, per-page rotation, page duplication & deletion |
-| **Rotate PDF** | Edit PDF | Client | Rotate 90°, 180°, or 270° clockwise / counter-clockwise across all or custom pages |
-| **Page Numbers** | Edit PDF | Client | Add page numbers with 6 placement anchors, customizable typography, and formats |
-| **Add Watermark** | Edit PDF | Client | Add text watermarks with custom rotation angle (-90° to 90°), opacity, font size, and color |
-| **JPG to PDF** | Convert to PDF | Client | Convert JPG, PNG, and WebP images with orientation, page sizes, and margins |
-| **PDF to JPG** | Convert from PDF | Client | Render PDF pages to high-res JPG or PNG (150 or 300 DPI); download as image or ZIP |
-| **Compress PDF** | Optimize PDF | Client/Server | 3 compression presets (*Extreme*, *Recommended*, *Low*) with file size telemetry |
-| **Sign PDF** | Edit PDF | Client | Draw, Type, or Upload digital signature with interactive positioning and page targeting |
-| **Protect PDF** | PDF Security | Server | Industry standard AES-256 document password encryption |
-| **Unlock PDF** | PDF Security | Server | Decrypt and remove password restrictions from protected documents |
-| **Repair PDF** | Optimize PDF | Client/Server | Dual-tier recovery: standard xref/trailer rebuild + deep visual stream reconstruction |
-| **AI Document Chat** | PDF Intelligence | Client | Executive Briefing, Verified Findings & Metrics, Comprehensive Digest, and Q&A citations with PDF report export |
+| **Merge PDF** | Organize PDF | In-Browser | Drag-and-drop multi-file ordering, merge into a single PDF |
+| **Split PDF** | Organize PDF | In-Browser | Split by custom page ranges or extract all pages into a ZIP archive |
+| **Remove Pages** | Organize PDF | In-Browser | Visual page selection grid; click pages to delete; synchronized range inputs |
+| **Extract Pages** | Organize PDF | In-Browser | Visual thumbnail selection; export as one PDF or separate PDFs in a ZIP |
+| **Organize PDF** | Organize PDF | In-Browser | Drag-and-drop thumbnail reordering, per-page rotation, duplication & deletion |
+| **Batch Process PDFs** | Organize PDF | In-Browser | Bulk rotate, watermark, page-number, compress, or protect multiple PDFs to ZIP |
+| **Rotate PDF** | Edit PDF | In-Browser | Rotate 90°, 180°, or 270° clockwise / counter-clockwise across all or custom pages |
+| **Page Numbers** | Edit PDF | In-Browser | Add page numbers with 6 placement anchors, customizable typography, and formats |
+| **Add Watermark** | Edit PDF | In-Browser | Text watermarks with custom rotation (-90° to 90°), opacity, font size, and color |
+| **Sign PDF** | Edit PDF | In-Browser | Draw, Type, or Upload signature with interactive positioning and page targeting |
+| **JPG to PDF** | Convert to PDF | In-Browser | Convert JPG, PNG, and WebP images with orientation, page sizes, and margins |
+| **Word to PDF** | Convert to PDF | In-Browser | Convert DOCX/DOC documents with headings, lists, tables, and embedded images |
+| **Excel to PDF** | Convert to PDF | In-Browser | Convert XLSX, CSV, and TSV spreadsheets into paginated, auto-sized PDF tables |
+| **PowerPoint to PDF** | Convert to PDF | In-Browser | Convert PPTX presentations into crisp 16:9 or 4:3 PDF slides |
+| **PDF to JPG** | Convert from PDF | In-Browser | Render PDF pages to high-res JPG or PNG (150/300 DPI); download image or ZIP |
+| **PDF to Word** | Convert from PDF | In-Browser | Layout-aware PDF text & heading extraction into editable `.docx` documents |
+| **Compress PDF** | Optimize PDF | In-Browser | 3 compression presets (*Extreme*, *Recommended*, *Low*) with size telemetry |
+| **Repair PDF** | Optimize PDF | In-Browser | Dual-tier recovery: standard xref/trailer rebuild + deep stream reconstruction |
+| **Protect PDF** | PDF Security | In-Browser | 128-bit password encryption with print, copy, and modify permission controls |
+| **Unlock PDF** | PDF Security | In-Browser | Decrypt and remove password & permission locks from protected PDFs |
+| **OCR PDF** | PDF Intelligence | In-Browser | Recognize text from scanned PDFs to produce Searchable PDFs or `.txt` files |
+| **Compare PDF** | PDF Intelligence | In-Browser | Side-by-side textual & pixel-level visual comparison generating a PDF diff report |
+| **AI Document Chat** | PDF Intelligence | In-Browser | Executive Briefing, Findings & Metrics, Comprehensive Digest, Q&A & PDF export |
 
 ---
 
 ## 💻 Getting Started
 
 ### 1. Prerequisites
-- **Node.js:** v18+ (tested on Node v20/v24)
-- **Python:** 3.10+ (for backend)
-- **Docker & Docker Compose** (optional, for full-stack containerization)
-
----
+- **Node.js:** v18+ (tested on Node v24)
+- **Python:** 3.10+ (optional, for self-hosted backend)
+- **Docker & Docker Compose** (optional, for containerized full-stack run)
 
 ### 2. Running Locally (Development Mode)
 
@@ -85,7 +92,7 @@ npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-#### Run Backend (FastAPI):
+#### Run Optional Backend (FastAPI):
 ```bash
 cd backend
 python -m venv venv
@@ -99,12 +106,7 @@ uvicorn app.main:app --reload --port 8000
 ```
 Backend API docs available at: [http://localhost:8000/docs](http://localhost:8000/docs)
 
----
-
 ### 3. Running with Docker Compose
-
-To launch the complete stack (Frontend + Backend + Redis + RQ Worker):
-
 ```bash
 docker compose up --build
 ```
@@ -114,18 +116,13 @@ docker compose up --build
 
 ---
 
-## 🧪 Running Unit Tests
-
-Each tool’s core logic is thoroughly tested using **Vitest** with synthesized PDF buffers:
+## 🧪 Running Unit Tests & Build
 
 ```bash
 cd frontend
-npm run test
-```
-
-To run tests in watch mode during development:
-```bash
-npm run test:watch
+npm test         # Run all 23 Vitest test suites (35 tests)
+npm run build    # Type-check (tsc -b) and build production bundle
+npm run lint     # Run oxlint
 ```
 
 ---
@@ -135,8 +132,10 @@ npm run test:watch
 ```
 Pdf-Doc-Tool/
 ├── docker-compose.yml             # Orchestration for Frontend, Backend, Redis, Worker
-├── README.md                      # Documentation
-├── backend/                       # FastAPI backend & RQ worker
+├── firebase.json                  # Firebase Hosting configuration (serves frontend/dist)
+├── PROGRESS.md                    # Detailed implementation tracker & milestone history
+├── README.md                      # Project documentation
+├── backend/                       # Optional FastAPI backend & RQ worker
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── app/
@@ -152,24 +151,8 @@ Pdf-Doc-Tool/
     │   │   ├── layout/            # Header, MegaMenu, Footer
     │   │   └── shell/             # ToolShell 4-step wizard
     │   ├── registry/              # Central registry & category definitions
-    │   ├── tools/                 # Self-contained tool modules (16 active tools)
-    │   │   ├── merge/             # metadata, logic, logic.test, Component
-    │   │   ├── split/
-    │   │   ├── remove-pages/
-    │   │   ├── extract-pages/
-    │   │   ├── organize/
-    │   │   ├── rotate/
-    │   │   ├── page-numbers/
-    │   │   ├── watermark/
-    │   │   ├── jpg-to-pdf/
-    │   │   ├── pdf-to-jpg/
-    │   │   ├── compress/
-    │   │   ├── sign/
-    │   │   ├── protect/
-    │   │   ├── unlock/
-    │   │   ├── repair/
-    │   │   └── ai-summary/
-    │   ├── lib/                   # pdf-renderer, zip-utils, file-utils
+    │   ├── tools/                 # 23 self-contained tool modules (metadata, logic, tests, Component)
+    │   ├── lib/                   # pdf-renderer, pdf-crypto, office-utils, zip-utils, file-utils
     │   ├── pages/                 # HomePage, ToolPage
     │   └── App.tsx                # Client hash router & state
     └── vite.config.ts
@@ -179,20 +162,19 @@ Pdf-Doc-Tool/
 
 ## 🌐 Deployment & Live Site
 
-The frontend application is continuously deployed to **Firebase Hosting**:
+The frontend application is deployed to **Firebase Hosting**:
 - **Live URL:** [https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)
 - **Firebase Project:** `pdf-doc-8a5d7`
 
-To deploy updates manually:
+To deploy updates manually from the repository root:
 ```bash
 cd frontend
 npm run build
+cd ..
 firebase deploy --only hosting
 ```
-
-*(Note: Custom domains such as `pdf-doc.web.app` or custom company domains can be connected anytime via Firebase Console > Hosting > Custom Domain).*
 
 ---
 
 ## 🔒 Privacy & Security
-All client-side PDF operations and AI intelligence analyses are performed directly within the user's browser memory using WebAssembly and Web Workers. No file content is logged, analyzed, or sent to external servers for any client-side tool.
+All 23 PDF, Office conversion, encryption/decryption, OCR, comparison, batch, and AI intelligence operations run directly inside your browser memory. Files are never logged or uploaded to external servers.

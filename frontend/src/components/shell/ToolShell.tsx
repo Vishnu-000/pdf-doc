@@ -19,6 +19,7 @@ import {
   ArrowRight,
   ShieldCheck,
   FileText,
+  Lock,
 } from 'lucide-react';
 
 interface ToolShellProps {
@@ -36,6 +37,17 @@ interface ToolShellProps {
   }) => React.ReactNode;
   initialOptions?: any;
   onBackToHome?: () => void;
+}
+
+function getUploadTitle(metadata: ToolMetadata): string {
+  if (metadata.id === 'word-to-pdf') return 'Select Word (.docx / .doc) File';
+  if (metadata.id === 'excel-to-pdf') return 'Select Excel (.xlsx) or CSV File';
+  if (metadata.id === 'ppt-to-pdf') return 'Select PowerPoint (.pptx) File';
+  if (metadata.id === 'compare-pdf') return 'Select 2 PDF Files to Compare';
+  if (metadata.acceptedTypes.includes('application/pdf')) {
+    return metadata.allowMultiple ? 'Select PDF Files' : 'Select PDF File';
+  }
+  return 'Select Image Files';
 }
 
 type Stage = 'upload' | 'workspace' | 'processing' | 'result';
@@ -138,7 +150,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
             allowMultiple={metadata.allowMultiple}
             minFiles={metadata.minFiles}
             maxFiles={metadata.maxFiles}
-            title={`Select ${metadata.acceptedTypes.includes('application/pdf') ? 'PDF' : 'Image'} Files`}
+            title={getUploadTitle(metadata)}
           />
         </div>
       )}
@@ -148,23 +160,37 @@ export const ToolShell: React.FC<ToolShellProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Main Content Area (2 Cols) */}
           <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/90 p-6 shadow-soft min-h-[400px]">
-            {/* Multi-file tools like Merge and JPG to PDF show FileList */}
-            {(metadata.id === 'merge-pdf' || metadata.id === 'jpg-to-pdf') && (
-              <FileList
-                files={files}
-                onReorder={setFiles}
-                onRemove={(index) => {
-                  const updated = files.filter((_, i) => i !== index);
-                  if (updated.length === 0) {
-                    handleStartOver();
-                  } else {
-                    setFiles(updated);
+            {/* Multi-file tools like Merge, JPG to PDF, Batch, and Compare show FileList */}
+            {(metadata.id === 'merge-pdf' ||
+              metadata.id === 'jpg-to-pdf' ||
+              metadata.id === 'batch-pdf' ||
+              metadata.id === 'compare-pdf') && (
+              <div className="space-y-3">
+                {metadata.id === 'compare-pdf' && files.length < 2 && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                    Please add a second PDF file so Base (File 1) and Revised (File 2) can be compared.
+                  </div>
+                )}
+                <FileList
+                  files={files}
+                  onReorder={setFiles}
+                  onRemove={(index) => {
+                    const updated = files.filter((_, i) => i !== index);
+                    if (updated.length === 0) {
+                      handleStartOver();
+                    } else {
+                      setFiles(updated);
+                    }
+                  }}
+                  onAddMore={
+                    metadata.id === 'compare-pdf' && files.length >= 2
+                      ? undefined
+                      : handleAddMoreFiles
                   }
-                }}
-                onAddMore={handleAddMoreFiles}
-                acceptedTypes={metadata.acceptedTypes}
-                allowMultiple={metadata.allowMultiple}
-              />
+                  acceptedTypes={metadata.acceptedTypes}
+                  allowMultiple={metadata.allowMultiple}
+                />
+              </div>
             )}
 
             {/* Organize PDF uses PageGrid in reorder mode */}
@@ -267,10 +293,12 @@ export const ToolShell: React.FC<ToolShellProps> = ({
               />
             )}
 
-            {/* Standard single file tools (Rotate, Numbers, Watermark, Split, PDF to JPG, Compress, Repair, Protect, Unlock) */}
+            {/* Standard single file tools */}
             {![
               'merge-pdf',
               'jpg-to-pdf',
+              'batch-pdf',
+              'compare-pdf',
               'organize-pdf',
               'remove-pages',
               'extract-pages',
@@ -301,8 +329,26 @@ export const ToolShell: React.FC<ToolShellProps> = ({
                     </button>
                   </div>
 
-                  {/* Preview pages */}
-                  <PageGrid file={files[0]} mode="preview" />
+                  {/* Office docs & encrypted PDFs show clean ready state; standard PDFs render PageGrid */}
+                  {['word-to-pdf', 'excel-to-pdf', 'ppt-to-pdf', 'unlock-pdf'].includes(metadata.id) ? (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-10 text-center space-y-3">
+                      <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 text-brand-600 flex items-center justify-center mx-auto shadow-xs">
+                        {metadata.id === 'unlock-pdf' ? <Lock size={26} /> : <FileText size={26} />}
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-800">
+                        {metadata.id === 'unlock-pdf'
+                          ? 'Encrypted PDF Ready to Unlock'
+                          : `${metadata.name} Ready`}
+                      </h3>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto">
+                        {metadata.id === 'unlock-pdf'
+                          ? 'Enter the document password in the options panel to decrypt and strip security restrictions.'
+                          : 'Configure your conversion options on the right and click the action button to convert locally.'}
+                      </p>
+                    </div>
+                  ) : (
+                    <PageGrid file={files[0]} mode="preview" />
+                  )}
                 </div>
               )}
           </div>
@@ -366,10 +412,10 @@ export const ToolShell: React.FC<ToolShellProps> = ({
 
           <div>
             <h2 className="text-2xl font-extrabold text-slate-900">
-              Your PDF is Ready!
+              Your File is Ready!
             </h2>
             <p className="text-sm text-slate-500 mt-1">
-              Your file has been processed successfully.
+              Your document has been processed successfully in your browser.
             </p>
           </div>
 

@@ -1,8 +1,16 @@
 import * as pdfjsLib from 'pdfjs-dist';
 
-// Configure the worker from the public folder
+// Configure the worker from the public folder in browser environments
 if (typeof window !== 'undefined') {
   pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+}
+
+export async function getPdfjsLib(): Promise<typeof pdfjsLib> {
+  if (typeof window === 'undefined') {
+    return (await import('pdfjs-dist/legacy/build/pdf.mjs')) as unknown as typeof pdfjsLib;
+  }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  return pdfjsLib;
 }
 
 export interface RenderedPageThumbnail {
@@ -15,11 +23,13 @@ export interface RenderedPageThumbnail {
 /**
  * Loads a PDF document from an ArrayBuffer
  */
-export async function loadPdfDocument(arrayBuffer: ArrayBuffer) {
-  const loadingTask = pdfjsLib.getDocument({
-    data: new Uint8Array(arrayBuffer),
-    cMapUrl: 'https://unpkg.com/pdfjs-dist/cmaps/',
-    cMapPacked: true,
+export async function loadPdfDocument(arrayBuffer: ArrayBuffer, password?: string) {
+  const lib = await getPdfjsLib();
+  const loadingTask = lib.getDocument({
+    data: new Uint8Array(arrayBuffer).slice(),
+    password,
+    cMapUrl: typeof window !== 'undefined' ? 'https://unpkg.com/pdfjs-dist/cmaps/' : undefined,
+    cMapPacked: typeof window !== 'undefined' ? true : undefined,
   });
   return await loadingTask.promise;
 }

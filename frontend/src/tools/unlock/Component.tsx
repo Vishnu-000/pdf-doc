@@ -42,10 +42,10 @@ export const UnlockComponent: React.FC<UnlockProps> = ({
         </div>
       </div>
 
-      <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 flex items-start gap-2">
-        <KeyRound size={16} className="text-slate-500 flex-shrink-0 mt-0.5" />
+      <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 p-3 text-xs text-emerald-900 flex items-start gap-2">
+        <KeyRound size={16} className="text-emerald-600 flex-shrink-0 mt-0.5" />
         <span>
-          Enter the password once to permanently strip password requirements from the saved copy.
+          100% In-Browser Decryption. Enter the password once to permanently strip password &amp; permission locks without uploading your file.
         </span>
       </div>
     </div>

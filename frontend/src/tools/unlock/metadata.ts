@@ -6,7 +6,7 @@ export const unlockMetadata: ToolMetadata = {
   category: 'PDF Security',
   description: 'Remove password restrictions and security permissions from your encrypted PDF.',
   iconName: 'Unlock',
-  mode: 'server',
+  mode: 'client',
   acceptedTypes: ['application/pdf'],
   allowMultiple: false,
   minFiles: 1,

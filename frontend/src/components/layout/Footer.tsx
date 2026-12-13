@@ -22,7 +22,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
                 100% Client-Side Privacy Guarantee
               </h4>
               <p className="text-xs text-slate-600 mt-0.5">
-                All Phase 1 PDF operations execute in your web browser. Your files never touch a third-party server.
+                All PDF and Office document operations execute directly in your web browser. Your files never touch a third-party server.
               </p>
             </div>
           </div>

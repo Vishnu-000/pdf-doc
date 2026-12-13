@@ -1,13 +1,23 @@
 import { ToolExecutionProgress, ToolExecutionResult } from '../../registry/types';
+import { readFileAsArrayBuffer } from '../../lib/file-utils';
+import { decryptPdfBuffer } from '../../lib/pdf-crypto';
 
 export interface UnlockOptions {
   password: string;
 }
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+/**
+ * Unlocks a password-protected PDF buffer in-browser
+ */
+export async function unlockPdfBuffer(
+  pdfBuffer: ArrayBuffer | ArrayBufferLike,
+  password: string = ''
+): Promise<Uint8Array> {
+  return await decryptPdfBuffer(pdfBuffer, password);
+}
 
 /**
- * Submits PDF decryption to backend API
+ * Execution handler for ToolShell
  */
 export async function executeUnlock(
   files: File[],
@@ -19,34 +29,13 @@ export async function executeUnlock(
   }
 
   const file = files[0];
-  onProgress({ percentage: 20, message: 'Uploading document for decryption...' });
+  onProgress({ percentage: 20, message: 'Reading encrypted PDF locally...' });
+  const buffer = await readFileAsArrayBuffer(file);
 
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('action', 'unlock');
-  formData.append('options', JSON.stringify({ password: options.password || '' }));
+  onProgress({ percentage: 60, message: 'Decrypting and stripping security locks...' });
+  const unlockedBytes = await unlockPdfBuffer(buffer, options.password || '');
 
-  const response = await fetch(`${API_BASE}/api/jobs/submit`, {
-    method: 'POST',
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || 'Failed to unlock PDF. Please check the password.');
-  }
-
-  const data = await response.json();
-  const jobId = data.job_id;
-
-  onProgress({ percentage: 70, message: 'Stripping password security...' });
-
-  const downloadRes = await fetch(`${API_BASE}/api/jobs/${jobId}/download`);
-  if (!downloadRes.ok) {
-    throw new Error('Failed to download unlocked PDF');
-  }
-
-  const blob = await downloadRes.blob();
+  const blob = new Blob([unlockedBytes as BlobPart], { type: 'application/pdf' });
   onProgress({ percentage: 100, message: 'Document unlocked!' });
 
   return {
