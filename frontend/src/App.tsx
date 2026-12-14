@@ -5,6 +5,8 @@ import { HomePage } from './pages/HomePage';
 import { ToolPage } from './pages/ToolPage';
 import { getToolMetadata } from './registry';
 import { updateSeoMetadata } from './lib/seo';
+import { AuthProvider } from './contexts/AuthContext';
+import { VaultModal } from './components/vault/VaultModal';
 
 function resolveRouteFromLocation(): string | null {
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
@@ -32,6 +34,8 @@ export const App: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     return params.get('q') || '';
   });
+
+  const [isVaultOpen, setIsVaultOpen] = useState(false);
 
   // Sync dynamic SEO metadata whenever the active tool changes
   useEffect(() => {
@@ -71,29 +75,37 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <Header
-        currentToolId={currentToolId}
-        onNavigateHome={handleNavigateHome}
-        onSelectTool={handleSelectTool}
-      />
+    <AuthProvider>
+      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+        <Header
+          currentToolId={currentToolId}
+          onNavigateHome={handleNavigateHome}
+          onSelectTool={handleSelectTool}
+          onOpenVault={() => setIsVaultOpen(true)}
+        />
 
-      <main className="flex-1">
-        {currentToolId ? (
-          <ToolPage
-            toolId={currentToolId}
-            onNavigateHome={handleNavigateHome}
-          />
-        ) : (
-          <HomePage
-            onSelectTool={handleSelectTool}
-            initialSearchQuery={initialSearchQuery}
-          />
-        )}
-      </main>
+        <main className="flex-1">
+          {currentToolId ? (
+            <ToolPage
+              toolId={currentToolId}
+              onNavigateHome={handleNavigateHome}
+            />
+          ) : (
+            <HomePage
+              onSelectTool={handleSelectTool}
+              initialSearchQuery={initialSearchQuery}
+            />
+          )}
+        </main>
 
-      <Footer onSelectTool={handleSelectTool} />
-    </div>
+        <Footer onSelectTool={handleSelectTool} />
+
+        <VaultModal
+          isOpen={isVaultOpen}
+          onClose={() => setIsVaultOpen(false)}
+        />
+      </div>
+    </AuthProvider>
   );
 };
 

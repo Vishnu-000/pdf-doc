@@ -2,13 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MegaMenu } from './MegaMenu';
 import { searchTools } from '../../registry';
 import { Icon } from '../common/Icon';
+import { useAuth } from '../../contexts/AuthContext';
+import { GoogleLogo } from '../vault/VaultModal';
 import {
   ChevronDown,
   Search,
-  Sparkles,
-  ShieldCheck,
   X,
   FileCheck2,
+  Cloud,
 } from 'lucide-react';
 import { ToolMetadata } from '../../registry/types';
 
@@ -16,13 +17,16 @@ interface HeaderProps {
   currentToolId: string | null;
   onNavigateHome: () => void;
   onSelectTool: (toolId: string) => void;
+  onOpenVault: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   currentToolId,
   onNavigateHome,
   onSelectTool,
+  onOpenVault,
 }) => {
+  const { user, signInWithGoogle } = useAuth();
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -211,6 +215,39 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                 )}
               </div>
+            )}
+          </div>
+
+          {/* Google Sign-In & Cloud Vault Button */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {user ? (
+              <button
+                type="button"
+                onClick={onOpenVault}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 text-xs font-bold transition-colors"
+                title="Open My Online PDF Vault"
+              >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'User'}
+                    className="w-5 h-5 rounded-full"
+                  />
+                ) : (
+                  <Cloud size={14} />
+                )}
+                <span className="hidden sm:inline">My Vault</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => signInWithGoogle().catch(() => onOpenVault())}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold shadow-xs transition-all"
+                title="Sign in with Google to save repeated & important PDFs online"
+              >
+                <GoogleLogo size={14} />
+                <span className="hidden sm:inline">Sign in</span>
+              </button>
             )}
           </div>
         </div>

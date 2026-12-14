@@ -6,7 +6,7 @@
 
 > **Current Status:** 🚀 **All 24 Tools Active & 100% In-Browser Ready**  
 > Complete privacy-first PDF & Office document toolkit with zero server uploads required.  
-> 🧪 **38 Unit Tests Passing** across **24 test suites** with Vitest (`tsc -b && vite build` green).
+> 🧪 **40 Unit Tests Passing** across **25 test suites** with Vitest (`tsc -b && vite build` green).
 
 ---
 
@@ -34,6 +34,7 @@
   - **AI Document Chat:** BM25 + MMR + intent-aware Q&A engine with multi-passage supporting citations, Executive Briefing, Verified Findings & Metrics, Comprehensive Digest, and tailored PDF report export.
 - **Polished UI/UX Design System:** Dynamic MegaMenu catalog with outside-click and `Escape` dismissal, decoupled `PageGrid` preview/select modes, and bidirectional range inputs (`1-3, 5`).
 - **SEO & Web Discoverability:** Clean History API tool URLs (`/<tool-id>`) with automatic legacy hash redirects, dynamic per-route metadata, canonical URLs, Open Graph & Twitter cards, Schema.org JSON-LD (`WebSite`, `SoftwareApplication`, `WebApplication`, `BreadcrumbList`, `FAQPage`), `robots.txt`, `sitemap.xml`, `site.webmanifest`, and `og-image.png`.
+- **Google Sign-In & Online Cloud Vault:** Optional Firebase Google Sign-In (`src/contexts/AuthContext.tsx`) and per-user Cloud Vault (`src/lib/cloud-vault.ts`, `VaultModal`) backed by Firebase Storage / chunked Firestore with strict per-user `firestore.rules` and `storage.rules` so users can store repeated templates and important PDFs online and load/save them right from `ToolShell`.
 
 ---
 
@@ -123,7 +124,7 @@ docker compose up --build
 
 ```bash
 cd frontend
-npm test         # Run all 24 Vitest test suites (38 tests)
+npm test         # Run all 25 Vitest test suites (40 tests)
 npm run build    # Type-check (tsc -b) and build production bundle
 npm run lint     # Run oxlint
 ```
@@ -136,6 +137,8 @@ npm run lint     # Run oxlint
 Pdf-Doc-Tool/
 ├── docker-compose.yml             # Orchestration for Frontend, Backend, Redis, Worker
 ├── firebase.json                  # Firebase Hosting configuration (serves frontend/dist)
+├── firestore.rules                # Per-user Firestore security rules for Cloud Vault
+├── storage.rules                  # Per-user Firebase Storage security rules for Cloud Vault
 ├── PROGRESS.md                    # Detailed implementation tracker & milestone history
 ├── README.md                      # Project documentation
 ├── backend/                       # Optional FastAPI backend & RQ worker
@@ -156,10 +159,12 @@ Pdf-Doc-Tool/
     │   ├── components/
     │   │   ├── common/            # Dropzone, FileList, PageGrid, ProgressBar, Icon
     │   │   ├── layout/            # Header, MegaMenu, Footer
-    │   │   └── shell/             # ToolShell 4-step wizard
+    │   │   ├── shell/             # ToolShell 4-step wizard + Cloud Vault save/pick
+    │   │   └── vault/             # VaultModal (My Online PDF Vault)
+    │   ├── contexts/              # AuthContext (Google Sign-In state)
     │   ├── registry/              # Central registry & category definitions
     │   ├── tools/                 # 24 self-contained tool modules (metadata, logic, tests, Component)
-    │   ├── lib/                   # pdf-renderer, pdf-crypto, office-utils, seo, zip-utils, file-utils
+    │   ├── lib/                   # pdf-renderer, pdf-crypto, office-utils, seo, firebase, cloud-vault, zip-utils, file-utils
     │   ├── pages/                 # HomePage, ToolPage
     │   └── App.tsx                # Clean History API router + legacy hash redirects & SEO sync
     └── vite.config.ts

@@ -14,8 +14,8 @@ This document tracks the progress, completed milestones, technical decisions, an
 | **Live Web Application** | **[https://pdf-doc-app.web.app](https://pdf-doc-app.web.app)** / **[https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)** (Firebase Hosting) |
 | **Local Dev URL** | `http://localhost:3000/` |
 | **Backend API** | `http://localhost:8000/` (FastAPI + Swagger Docs at `/docs`, Jobs API at `/api/jobs`) |
-| **Unit Test Coverage** | **38 tests passing** across **24 test suites** (Vitest) |
-| **Production Build** | **Passing** (`tsc -b && vite build` in ~8.45s) |
+| **Unit Test Coverage** | **40 tests passing** across **25 test suites** (Vitest) |
+| **Production Build** | **Passing** (`tsc -b && vite build` in ~6.97s) |
 | **Client Privacy** | **100% In-Browser Execution** (Interactive PDF & Word editing, encryption, decryption, Office conversions, OCR, comparison, batch processing, and AI intelligence run locally without cloud dependency) |
 
 ---
@@ -105,6 +105,7 @@ This document tracks the progress, completed milestones, technical decisions, an
   - [x] **PDF to Word (`pdf-to-word`)** — Layout-aware PDF text & heading extractor producing `.docx` archives.
 - [x] **Advanced Interactive Document Editor (`doc-editor`):** Visual PDF editor (click-to-edit existing text lines, add text boxes, highlight, redact, freehand draw, insert images, rotate/delete pages, Find & Replace) and structured Word (`.docx`) block & table editor exporting to `.docx` or `.pdf`.
 - [x] **SEO & Web Discoverability:** Clean History API URLs (`/<tool-id>`), dynamic per-route `<title>` / meta / canonical / Open Graph / Twitter / Schema.org JSON-LD (`src/lib/seo.ts`), FAQ section, `robots.txt`, `sitemap.xml`, `site.webmanifest`, and `1200x630` `og-image.png`.
+- [x] **Google Sign-In & Online PDF Vault:** Firebase Authentication (`GoogleAuthProvider`) + Cloud Storage / chunked Firestore fallback (`src/lib/cloud-vault.ts`, `src/components/vault/VaultModal.tsx`, `src/contexts/AuthContext.tsx`) with per-user `firestore.rules` and `storage.rules`, allowing users to save outputs and load repeated/important PDFs directly in `ToolShell`.
 
 ---
 
@@ -117,4 +118,4 @@ This document tracks the progress, completed milestones, technical decisions, an
 | **2026-10-25** | **Production Deployment** | Deployed to Firebase Hosting. |
 | **2026-10-28** | **Phase 2 Completion + Phase 3 Launch** | Built and registered `repair-pdf`, automated backend cleanup, and launched `ai-summary` (23 passing tests across 16 suites). |
 | **2026-10-28** | **UI/UX & AI Document Intelligence Overhaul** | Fixed MegaMenu toggle, decoupled `PageGrid` preview/select, added 3 AI summary depth pipelines; 25 tests passing across 16 suites. |
-| **2026-12-14** | **AI Accuracy Overhaul + Advanced PDF & Word Editor + Full SEO** | Upgraded `extractPdfText`, rebuilt `ai-summary` (BM25 + MMR + intent-aware Q&A), added `doc-editor` (`Edit PDF & Word`), and implemented full SEO (`robots.txt`, `sitemap.xml`, `site.webmanifest`, `og-image.png`, dynamic per-tool meta/JSON-LD, clean path URLs); 38 tests passing across 24 suites. |
+| **2026-12-14** | **Google Sign-In & Online PDF Cloud Vault** | Added Firebase Google Authentication, `My Online PDF Vault` modal (`VaultModal`), per-user `firestore.rules` & `storage.rules`, and `ToolShell` integration for saving results and loading repeated/important PDFs; 40 tests passing across 25 suites. |

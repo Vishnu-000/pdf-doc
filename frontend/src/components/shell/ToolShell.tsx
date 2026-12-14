@@ -12,6 +12,9 @@ import { downloadBlob, formatBytes } from '../../lib/file-utils';
 import { Icon } from '../common/Icon';
 import { AiSummaryWorkspace } from '../../tools/ai-summary/Workspace';
 import { DocEditorWorkspace } from '../../tools/doc-editor/Workspace';
+import { useAuth } from '../../contexts/AuthContext';
+import { saveBlobToVault } from '../../lib/cloud-vault';
+import { VaultModal, GoogleLogo } from '../vault/VaultModal';
 import {
   Download,
   RotateCcw,
@@ -21,6 +24,8 @@ import {
   ShieldCheck,
   FileText,
   Lock,
+  Cloud,
+  Loader2,
 } from 'lucide-react';
 
 interface ToolShellProps {
@@ -61,6 +66,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
   initialOptions = {},
   onBackToHome,
 }) => {
+  const { user, signInWithGoogle } = useAuth();
   const [stage, setStage] = useState<Stage>('upload');
   const [files, setFiles] = useState<File[]>([]);
   const [options, setOptions] = useState<any>(initialOptions);
@@ -70,6 +76,10 @@ export const ToolShell: React.FC<ToolShellProps> = ({
   });
   const [result, setResult] = useState<ToolExecutionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isVaultPickerOpen, setIsVaultPickerOpen] = useState(false);
+  const [savingToVault, setSavingToVault] = useState(false);
+  const [savedToVault, setSavedToVault] = useState(false);
+  const [vaultError, setVaultError] = useState<string | null>(null);
 
   // When files are selected in Dropzone
   const handleFilesSelected = (newFiles: File[]) => {
@@ -108,8 +118,40 @@ export const ToolShell: React.FC<ToolShellProps> = ({
     setFiles([]);
     setResult(null);
     setError(null);
+    setSavedToVault(false);
+    setVaultError(null);
     setOptions(initialOptions);
     setStage('upload');
+  };
+
+  const handleSaveResultToVault = async () => {
+    if (!result) return;
+    setVaultError(null);
+    let activeUser = user;
+    if (!activeUser) {
+      try {
+        activeUser = await signInWithGoogle();
+      } catch (err: any) {
+        setVaultError(err?.message || 'Google sign-in failed.');
+        return;
+      }
+    }
+    if (!activeUser) return;
+    setSavingToVault(true);
+    try {
+      await saveBlobToVault(
+        activeUser.uid,
+        result.blob,
+        result.filename,
+        'Important',
+        true
+      );
+      setSavedToVault(true);
+    } catch (err: any) {
+      setVaultError(err?.message || 'Failed to save file to Cloud Vault.');
+    } finally {
+      setSavingToVault(false);
+    }
   };
 
   return (
@@ -145,7 +187,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
 
       {/* STAGE 1: UPLOAD */}
       {stage === 'upload' && (
-        <div className="py-6">
+        <div className="py-6 space-y-4">
           <Dropzone
             onFilesSelected={handleFilesSelected}
             acceptedTypes={metadata.acceptedTypes}
@@ -153,6 +195,29 @@ export const ToolShell: React.FC<ToolShellProps> = ({
             minFiles={metadata.minFiles}
             maxFiles={metadata.maxFiles}
             title={getUploadTitle(metadata)}
+          />
+
+          {metadata.acceptedTypes.includes('application/pdf') && (
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => setIsVaultPickerOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-brand-400 text-xs font-semibold text-slate-700 hover:text-brand-700 shadow-xs transition-all"
+              >
+                <Cloud size={15} className="text-brand-600" />
+                <span>
+                  {user
+                    ? 'Or pick a saved PDF from My Cloud Vault'
+                    : 'Sign in with Google to load saved PDFs from Cloud Vault'}
+                </span>
+              </button>
+            </div>
+          )}
+
+          <VaultModal
+            isOpen={isVaultPickerOpen}
+            onClose={() => setIsVaultPickerOpen(false)}
+            onPickFileForTool={(pickedFile) => handleFilesSelected([pickedFile])}
           />
         </div>
       )}
@@ -468,6 +533,42 @@ export const ToolShell: React.FC<ToolShellProps> = ({
               <Download size={20} />
               <span>Download {result.filename}</span>
             </button>
+
+            <button
+              type="button"
+              disabled={savingToVault || savedToVault}
+              onClick={handleSaveResultToVault}
+              className={`w-full py-3 px-6 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 border ${
+                savedToVault
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'
+              }`}
+            >
+              {savingToVault ? (
+                <Loader2 size={16} className="animate-spin text-brand-600" />
+              ) : savedToVault ? (
+                <CheckCircle2 size={16} className="text-emerald-600" />
+              ) : user ? (
+                <Cloud size={16} className="text-brand-600" />
+              ) : (
+                <GoogleLogo size={16} />
+              )}
+              <span>
+                {savingToVault
+                  ? 'Saving to Cloud Vault...'
+                  : savedToVault
+                  ? 'Saved to My Cloud Vault!'
+                  : user
+                  ? 'Save to My Cloud Vault'
+                  : 'Sign in with Google to Save Online'}
+              </span>
+            </button>
+
+            {vaultError && (
+              <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-left">
+                {vaultError}
+              </p>
+            )}
 
             <button
               type="button"
