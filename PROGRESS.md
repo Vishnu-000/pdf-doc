@@ -9,13 +9,13 @@ This document tracks the progress, completed milestones, technical decisions, an
 | Item | Details |
 | :--- | :--- |
 | **Product Name** | **PDF-Doc** |
-| **Current Stage** | **Phase 1, Phase 2 & Phase 3 Complete (23 Active In-Browser Tools)** |
+| **Current Stage** | **Phase 1, Phase 2 & Phase 3 Complete (24 Active In-Browser Tools)** |
 | **GitHub Repository** | **[https://github.com/Vishnu-000/pdf-doc](https://github.com/Vishnu-000/pdf-doc)** |
 | **Live Web Application** | **[https://pdf-doc-app.web.app](https://pdf-doc-app.web.app)** / **[https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)** (Firebase Hosting) |
 | **Local Dev URL** | `http://localhost:3000/` |
 | **Backend API** | `http://localhost:8000/` (FastAPI + Swagger Docs at `/docs`, Jobs API at `/api/jobs`) |
-| **Unit Test Coverage** | **35 tests passing** across **23 test suites** (Vitest) |
-| **Production Build** | **Passing** (`tsc -b && vite build` in ~5.26s) |
+| **Unit Test Coverage** | **38 tests passing** across **24 test suites** (Vitest) |
+| **Production Build** | **Passing** (`tsc -b && vite build` in ~7.25s) |
 | **Client Privacy** | **100% In-Browser Execution** (Encryption, decryption, Office conversions, OCR, comparison, batch processing, and AI intelligence run locally without cloud dependency) |
 
 ---
@@ -34,10 +34,11 @@ This document tracks the progress, completed milestones, technical decisions, an
 
 ---
 
-### 2. Implemented Tools (23 Active Tools — All In-Browser Ready)
+### 2. Implemented Tools (24 Active Tools — All In-Browser Ready)
 
 | Tool ID | Tool Name | Category | Status | Tested | Features Implemented |
 | :--- | :--- | :--- | :---: | :---: | :--- |
+| `doc-editor` | **Edit PDF & Word** | Edit PDF | ✅ Done | ✅ Pass | Interactive PDF canvas (edit extracted text, add text, highlight, redact, draw, image, Find & Replace) + `.docx` block/table editor exporting to `.docx` or `.pdf` |
 | `merge-pdf` | **Merge PDF** | Organize PDF | ✅ Done | ✅ Pass | Multi-file queue, drag-and-drop reordering, single PDF generation |
 | `split-pdf` | **Split PDF** | Organize PDF | ✅ Done | ✅ Pass | Custom page ranges (e.g. `1-3, 5`) or split all pages into a `.zip` archive |
 | `remove-pages` | **Remove Pages** | Organize PDF | ✅ Done | ✅ Pass | Visual page thumbnail grid with click-to-delete toggles and synchronized range inputs |
@@ -114,4 +115,4 @@ This document tracks the progress, completed milestones, technical decisions, an
 | **2026-10-25** | **Production Deployment** | Deployed to Firebase Hosting. |
 | **2026-10-28** | **Phase 2 Completion + Phase 3 Launch** | Built and registered `repair-pdf`, automated backend cleanup, and launched `ai-summary` (23 passing tests across 16 suites). |
 | **2026-10-28** | **UI/UX & AI Document Intelligence Overhaul** | Fixed MegaMenu toggle, decoupled `PageGrid` preview/select, added 3 AI summary depth pipelines; 25 tests passing across 16 suites. |
-| **2026-12-14** | **All Incomplete Tools & "Soon" Badges Completed** | Migrated `protect-pdf` & `unlock-pdf` to 100% in-browser encryption/decryption; implemented `word-to-pdf`, `excel-to-pdf`, `ppt-to-pdf`, `pdf-to-word`, `ocr-pdf`, `compare-pdf`, and `batch-pdf`; eliminated all "Server / Soon" badges; 35 tests passing across 23 suites and production build green. |
+| **2026-12-14** | **AI Accuracy Overhaul + Advanced PDF & Word Editor** | Upgraded `extractPdfText` to preserve layout/lines; rebuilt `ai-summary` with BM25, MMR deduplication, stemmer/synonyms, and multi-passage intent-aware Q&A chat history; added interactive `doc-editor` (`Edit PDF & Word`); 38 tests passing across 24 suites. |

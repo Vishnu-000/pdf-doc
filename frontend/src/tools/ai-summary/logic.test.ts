@@ -54,6 +54,25 @@ describe('AI Document Chat & Summarizer Tool', () => {
     expect(analysis.answeredQuestion?.confidence).toBe('High Relevance');
   });
 
+  it('handles intent-aware queries, synonyms, and short bullets accurately', () => {
+    const structuredPages = [
+      {
+        pageNumber: 1,
+        text: 'Project Phoenix Budget\n• Total budget: $420,000 for Q4 2026.\n• Launch deadline: November 15, 2026.\nEngineering lead: Priya Nair.',
+      },
+    ];
+
+    const costAnalysis = analyzeDocumentText(structuredPages, 'What is the total cost?');
+    expect(costAnalysis.answeredQuestion?.answer).toContain('$420,000');
+
+    const metricsAnalysis = analyzeDocumentText(structuredPages, 'What are the key metrics & numbers?');
+    expect(metricsAnalysis.answeredQuestion?.answer).toContain('$420,000');
+
+    const overviewAnalysis = analyzeDocumentText(structuredPages, 'What is this document about?');
+    expect(overviewAnalysis.answeredQuestion?.confidence).toBe('High Relevance');
+    expect(overviewAnalysis.answeredQuestion?.evidence?.length).toBeGreaterThan(0);
+  });
+
   it('generates distinct valid PDF reports for all three modes', async () => {
     const analysis = analyzeDocumentText(samplePages);
 

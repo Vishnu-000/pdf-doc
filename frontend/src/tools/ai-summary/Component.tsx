@@ -102,8 +102,8 @@ export const AiSummaryComponent: React.FC<AiSummaryProps> = ({
 
         <div className="flex flex-wrap gap-1.5 mt-2">
           {[
-            'What are the key conclusions?',
-            'List all metrics & numbers',
+            'What is this document about?',
+            'What are the key metrics & numbers?',
             'What are the action items?',
           ].map((prompt) => (
             <button

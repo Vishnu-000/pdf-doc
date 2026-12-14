@@ -11,6 +11,7 @@ import { ProgressBar } from '../common/ProgressBar';
 import { downloadBlob, formatBytes } from '../../lib/file-utils';
 import { Icon } from '../common/Icon';
 import { AiSummaryWorkspace } from '../../tools/ai-summary/Workspace';
+import { DocEditorWorkspace } from '../../tools/doc-editor/Workspace';
 import {
   Download,
   RotateCcw,
@@ -40,6 +41,7 @@ interface ToolShellProps {
 }
 
 function getUploadTitle(metadata: ToolMetadata): string {
+  if (metadata.id === 'doc-editor') return 'Select PDF or Word (.docx) File';
   if (metadata.id === 'word-to-pdf') return 'Select Word (.docx / .doc) File';
   if (metadata.id === 'excel-to-pdf') return 'Select Excel (.xlsx) or CSV File';
   if (metadata.id === 'ppt-to-pdf') return 'Select PowerPoint (.pptx) File';
@@ -293,6 +295,16 @@ export const ToolShell: React.FC<ToolShellProps> = ({
               />
             )}
 
+            {/* Advanced PDF & Word interactive editor workspace */}
+            {metadata.id === 'doc-editor' && files.length > 0 && (
+              <DocEditorWorkspace
+                file={files[0]}
+                options={options}
+                setOptions={setOptions}
+                onReset={handleStartOver}
+              />
+            )}
+
             {/* Standard single file tools */}
             {![
               'merge-pdf',
@@ -303,6 +315,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
               'remove-pages',
               'extract-pages',
               'ai-summary',
+              'doc-editor',
             ].includes(metadata.id) &&
               files.length > 0 && (
                 <div className="space-y-4">

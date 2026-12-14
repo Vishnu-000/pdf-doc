@@ -4,13 +4,13 @@
 🌐 **Live Web Application:** [https://pdf-doc-app.web.app](https://pdf-doc-app.web.app) (also mirrored at [https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app))  
 📋 **Implementation & Roadmap Tracker:** See [PROGRESS.md](PROGRESS.md) for full phase breakdown, test matrices, and architecture notes.
 
-> **Current Status:** 🚀 **All 23 Tools Active & 100% In-Browser Ready**  
+> **Current Status:** 🚀 **All 24 Tools Active & 100% In-Browser Ready**  
 > Complete privacy-first PDF & Office document toolkit with zero server uploads required.  
-> 🧪 **35 Unit Tests Passing** across **23 test suites** with Vitest (`tsc -b && vite build` green).
+> 🧪 **38 Unit Tests Passing** across **24 test suites** with Vitest (`tsc -b && vite build` green).
 
 ---
 
-**PDF-Doc** is a professional, privacy-first, all-in-one PDF utility suite inspired by iLovePDF's intuitive UX. All **23 tools** execute **100% client-side in your browser** using `pdf-lib`, `pdf.js`, `jszip`, and pure TypeScript cryptography/OOXML engines—complemented by an optional **FastAPI + Redis/RQ** backend scaffold for self-hosted deployments.
+**PDF-Doc** is a professional, privacy-first, all-in-one PDF utility suite inspired by iLovePDF's intuitive UX. All **24 tools** execute **100% client-side in your browser** using `pdf-lib`, `pdf.js`, `jszip`, and pure TypeScript cryptography/OOXML engines—complemented by an optional **FastAPI + Redis/RQ** backend scaffold for self-hosted deployments.
 
 ## 🚀 Key Highlights & Architecture
 
@@ -26,11 +26,12 @@
   - **Excel to PDF** (`.xlsx`/`.csv`/`.tsv` auto-sized tables & gridlines)
   - **PowerPoint to PDF** (`.pptx` 16:9 & 4:3 slides with titles, bullets, embedded graphics)
   - **PDF to Word** (layout-aware text & heading reconstruction into `.docx`)
+- **Advanced PDF & Word Editor (`doc-editor`):** Interactive visual PDF canvas (click-to-edit existing text lines with whiteout masking, add text boxes, highlight, redact, freehand draw, insert images, rotate/delete pages, Find & Replace) and structured Word (`.docx`) block & table editor exporting to `.docx` or `.pdf`.
 - **PDF Intelligence & Bulk Workflows:**
   - **OCR PDF:** Preserves existing text layers and applies contrast-enhanced Tesseract.js OCR on scanned pages to produce Searchable PDFs or `.txt`.
   - **Compare PDF:** Dual-document textual line diff + pixel-level visual diff generating a PDF comparison report.
   - **Batch Process PDFs:** Bulk rotate, watermark, page-number, compress, or password-protect multiple PDFs into a `.zip` archive.
-  - **AI Document Chat:** Executive Briefing, Verified Findings & Metrics, Comprehensive Digest, interactive Q&A citations, and tailored PDF report export.
+  - **AI Document Chat:** BM25 + MMR + intent-aware Q&A engine with multi-passage supporting citations, Executive Briefing, Verified Findings & Metrics, Comprehensive Digest, and tailored PDF report export.
 - **Polished UI/UX Design System:** Dynamic MegaMenu catalog with outside-click and `Escape` dismissal, decoupled `PageGrid` preview/select modes, and bidirectional range inputs (`1-3, 5`).
 
 ---
@@ -45,7 +46,7 @@
 
 ---
 
-## 📂 Active Tools Catalog (23 In-Browser Tools)
+## 📂 Active Tools Catalog (24 In-Browser Tools)
 
 | Tool | Category | Mode | Features |
 | :--- | :--- | :---: | :--- |
@@ -55,6 +56,7 @@
 | **Extract Pages** | Organize PDF | In-Browser | Visual thumbnail selection; export as one PDF or separate PDFs in a ZIP |
 | **Organize PDF** | Organize PDF | In-Browser | Drag-and-drop thumbnail reordering, per-page rotation, duplication & deletion |
 | **Batch Process PDFs** | Organize PDF | In-Browser | Bulk rotate, watermark, page-number, compress, or protect multiple PDFs to ZIP |
+| **Edit PDF & Word** | Edit PDF | In-Browser | Interactive PDF text/highlight/redact/draw/image editor & `.docx` block/table editor |
 | **Rotate PDF** | Edit PDF | In-Browser | Rotate 90°, 180°, or 270° clockwise / counter-clockwise across all or custom pages |
 | **Page Numbers** | Edit PDF | In-Browser | Add page numbers with 6 placement anchors, customizable typography, and formats |
 | **Add Watermark** | Edit PDF | In-Browser | Text watermarks with custom rotation (-90° to 90°), opacity, font size, and color |
@@ -120,7 +122,7 @@ docker compose up --build
 
 ```bash
 cd frontend
-npm test         # Run all 23 Vitest test suites (35 tests)
+npm test         # Run all 24 Vitest test suites (38 tests)
 npm run build    # Type-check (tsc -b) and build production bundle
 npm run lint     # Run oxlint
 ```
@@ -151,7 +153,7 @@ Pdf-Doc-Tool/
     │   │   ├── layout/            # Header, MegaMenu, Footer
     │   │   └── shell/             # ToolShell 4-step wizard
     │   ├── registry/              # Central registry & category definitions
-    │   ├── tools/                 # 23 self-contained tool modules (metadata, logic, tests, Component)
+    │   ├── tools/                 # 24 self-contained tool modules (metadata, logic, tests, Component)
     │   ├── lib/                   # pdf-renderer, pdf-crypto, office-utils, zip-utils, file-utils
     │   ├── pages/                 # HomePage, ToolPage
     │   └── App.tsx                # Client hash router & state
@@ -177,4 +179,4 @@ firebase deploy --only hosting
 ---
 
 ## 🔒 Privacy & Security
-All 23 PDF, Office conversion, encryption/decryption, OCR, comparison, batch, and AI intelligence operations run directly inside your browser memory. Files are never logged or uploaded to external servers.
+All 24 PDF, Office conversion, interactive document editing, encryption/decryption, OCR, comparison, batch, and AI intelligence operations run directly inside your browser memory. Files are never logged or uploaded to external servers.

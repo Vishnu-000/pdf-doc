@@ -125,7 +125,8 @@ export async function renderAllThumbnails(
 }
 
 /**
- * Extracts raw textual content page by page from a PDF
+ * Extracts layout-aware textual content page by page from a PDF,
+ * preserving line breaks, headings, bullet lists, and paragraph gaps.
  */
 export async function extractPdfText(
   arrayBuffer: ArrayBuffer,
@@ -138,12 +139,41 @@ export async function extractPdfText(
   for (let i = 1; i <= total; i++) {
     const page = await doc.getPage(i);
     const content = await page.getTextContent();
-    const pageText = content.items
-      .map((item: any) => (item.str !== undefined ? item.str : ''))
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
 
+    const buckets: { y: number; size: number; items: { x: number; str: string }[] }[] = [];
+    for (const raw of content.items as any[]) {
+      const str = (raw.str !== undefined ? String(raw.str) : '');
+      if (!str.trim()) continue;
+      const x = raw.transform?.[4] ?? 0;
+      const y = raw.transform?.[5] ?? 0;
+      const size = Math.max(6, Math.abs(raw.transform?.[0] ?? raw.height ?? 11));
+
+      let bucket = buckets.find((b) => Math.abs(b.y - y) <= Math.max(3, size * 0.45));
+      if (!bucket) {
+        bucket = { y, size, items: [] };
+        buckets.push(bucket);
+      }
+      bucket.items.push({ x, str });
+    }
+
+    // Sort top-to-bottom (higher PDF Y is higher on page)
+    buckets.sort((a, b) => b.y - a.y);
+
+    const lines: string[] = [];
+    let prevY: number | null = null;
+    for (const b of buckets) {
+      b.items.sort((a, c) => a.x - c.x);
+      const lineText = b.items.map((it) => it.str).join(' ').replace(/[ \t]+/g, ' ').trim();
+      if (!lineText) continue;
+
+      if (prevY !== null && Math.abs(prevY - b.y) > b.size * 1.85) {
+        lines.push('');
+      }
+      lines.push(lineText);
+      prevY = b.y;
+    }
+
+    const pageText = lines.join('\n').trim();
     pages.push({ pageNumber: i, text: pageText });
     if (onProgress) {
       onProgress(i, total);

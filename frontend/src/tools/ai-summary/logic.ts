@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb, PDFPage } from 'pdf-lib';
 import { ToolExecutionProgress, ToolExecutionResult } from '../../registry/types';
 import { readFileAsArrayBuffer } from '../../lib/file-utils';
 import { extractPdfText } from '../../lib/pdf-renderer';
+import { sanitizeWinAnsi, wrapTextToLines } from '../../lib/office-utils';
 
 export type SummaryMode = 'executive' | 'bullets' | 'comprehensive';
 
@@ -29,6 +30,21 @@ export interface TermDefinition {
   page: number;
 }
 
+export interface QaEvidence {
+  text: string;
+  page: number;
+  section?: string;
+}
+
+export interface AnsweredQuestionResult {
+  question: string;
+  answer: string;
+  surroundingContext?: string;
+  pageReference?: number;
+  confidence: 'High Relevance' | 'Medium Relevance' | 'Low Relevance';
+  evidence?: QaEvidence[];
+}
+
 export interface DocumentAnalysis {
   wordCount: number;
   charCount: number;
@@ -52,41 +68,412 @@ export interface DocumentAnalysis {
   glossary: TermDefinition[];
   comprehensiveDigest: string;
 
+  // Dynamic suggested questions based on actual document content
+  suggestedQuestions: string[];
+
   // Q&A
-  answeredQuestion?: {
-    question: string;
-    answer: string;
-    surroundingContext?: string;
-    pageReference?: number;
-    confidence: 'High Relevance' | 'Medium Relevance' | 'Low Relevance';
+  answeredQuestion?: AnsweredQuestionResult;
+}
+
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'that', 'this', 'with', 'from', 'have', 'has', 'had',
+  'are', 'was', 'were', 'will', 'would', 'could', 'should', 'can', 'may',
+  'might', 'been', 'being', 'which', 'their', 'there', 'they', 'them',
+  'what', 'when', 'where', 'which', 'who', 'whom', 'whose', 'why', 'how',
+  'more', 'most', 'about', 'some', 'such', 'also', 'into', 'than', 'then',
+  'these', 'those', 'each', 'other', 'only', 'very', 'just', 'over', 'under',
+  'between', 'through', 'during', 'before', 'after', 'above', 'below',
+  'does', 'did', 'doing', 'done', 'all', 'any', 'both', 'few', 'many',
+  'own', 'same', 'too', 'here', 'not', 'but', 'nor', 'yet', 'its', 'our',
+  'you', 'your', 'she', 'her', 'his', 'him', 'one', 'two', 'list', 'give',
+  'tell', 'show', 'explain', 'describe', 'find', 'document', 'page', 'pages',
+]);
+
+const SYNONYM_GROUPS: string[][] = [
+  ['cost', 'price', 'budget', 'expense', 'fee', 'amount', 'spend', 'funding', 'revenue', 'dollar'],
+  ['goal', 'objective', 'purpose', 'aim', 'target', 'mission'],
+  ['result', 'outcome', 'finding', 'conclusion', 'summary', 'takeaway', 'impact'],
+  ['deadline', 'date', 'timeline', 'schedule', 'due', 'milestone', 'quarter', 'year'],
+  ['risk', 'issue', 'challenge', 'problem', 'threat', 'limitation', 'concern'],
+  ['team', 'author', 'owner', 'lead', 'stakeholder', 'organization', 'company', 'department'],
+  ['metric', 'number', 'figure', 'statistic', 'data', 'percent', 'percentage', 'rate', 'kpi'],
+  ['action', 'step', 'task', 'requirement', 'obligation', 'recommendation', 'must', 'should'],
+  ['security', 'privacy', 'encryption', 'password', 'protect', 'compliance', 'access'],
+];
+
+const SYNONYM_MAP: Record<string, string[]> = {};
+for (const group of SYNONYM_GROUPS) {
+  for (const w of group) {
+    SYNONYM_MAP[w] = group.filter((other) => other !== w);
+  }
+}
+
+function stemToken(word: string): string {
+  let w = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (w.length <= 3) return w;
+  if (w.endsWith('ies') && w.length > 4) w = w.slice(0, -3) + 'y';
+  else if (w.endsWith('ing') && w.length > 5) w = w.slice(0, -3);
+  else if (w.endsWith('tion') && w.length > 6) w = w.slice(0, -4) + 't';
+  else if (w.endsWith('ment') && w.length > 6) w = w.slice(0, -4);
+  else if (w.endsWith('ness') && w.length > 6) w = w.slice(0, -4);
+  else if (w.endsWith('ed') && w.length > 4) w = w.slice(0, -2);
+  else if (w.endsWith('es') && w.length > 4) w = w.slice(0, -2);
+  else if (w.endsWith('s') && !w.endsWith('ss') && w.length > 3) w = w.slice(0, -1);
+  return w;
+}
+
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9%$]+/g, ' ')
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+}
+
+function jaccardSimilarity(a: string, b: string): number {
+  const setA = new Set(tokenize(a).map(stemToken));
+  const setB = new Set(tokenize(b).map(stemToken));
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let inter = 0;
+  for (const t of setA) {
+    if (setB.has(t)) inter++;
+  }
+  return inter / (setA.size + setB.size - inter);
+}
+
+interface TextSegment {
+  text: string;
+  page: number;
+  indexOnPage: number;
+  sectionTitle: string;
+  isHeading: boolean;
+}
+
+/**
+ * Split text into clean sentences and structural lines without discarding short bullets or headings.
+ */
+export function extractSentences(text: string): string[] {
+  const rawLines = text
+    .split(/\r?\n+/)
+    .map((l) => l.replace(/^[•●▪*\-\u2022]+\s*/, '').trim())
+    .filter((l) => l.length >= 8);
+
+  const sentences: string[] = [];
+  for (const line of rawLines) {
+    if (line.length <= 160 && !/[.?!]\s+[A-Z0-9]/.test(line)) {
+      sentences.push(line);
+      continue;
+    }
+    const parts = line
+      .split(/(?<=[.?!])\s+(?=[A-Z0-9"(\[])/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 12);
+    if (parts.length > 0) {
+      sentences.push(...parts);
+    } else {
+      sentences.push(line);
+    }
+  }
+  return sentences;
+}
+
+function isLikelyHeading(line: string): boolean {
+  const trimmed = line.trim();
+  if (trimmed.length < 3 || trimmed.length > 85) return false;
+  if (/[.?!]$/.test(trimmed)) return false;
+  const words = trimmed.split(/\s+/);
+  if (words.length > 10) return false;
+  const isAllCaps = trimmed === trimmed.toUpperCase() && /[A-Z]{3,}/.test(trimmed);
+  const isNumberedHeading = /^\d+(\.\d+)*\.?\s+[A-Z]/.test(trimmed);
+  const isTitleCase =
+    words.filter((w) => /^[A-Z]/.test(w)).length >= Math.ceil(words.length * 0.65);
+  return isAllCaps || isNumberedHeading || isTitleCase;
+}
+
+function extractDocumentSegments(pages: { pageNumber: number; text: string }[]): TextSegment[] {
+  const segments: TextSegment[] = [];
+  for (const p of pages) {
+    const rawLines = p.text
+      .split(/\r?\n+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    let currentSection = `Page ${p.pageNumber}`;
+    let idxOnPage = 0;
+
+    for (const rawLine of rawLines) {
+      if (isLikelyHeading(rawLine)) {
+        currentSection = rawLine.replace(/^[#*\-\d.]+\s*/, '').trim() || rawLine;
+        segments.push({
+          text: rawLine,
+          page: p.pageNumber,
+          indexOnPage: idxOnPage++,
+          sectionTitle: currentSection,
+          isHeading: true,
+        });
+        continue;
+      }
+
+      const lineSentences = extractSentences(rawLine);
+      for (const s of lineSentences) {
+        segments.push({
+          text: s,
+          page: p.pageNumber,
+          indexOnPage: idxOnPage++,
+          sectionTitle: currentSection,
+          isHeading: false,
+        });
+      }
+    }
+  }
+  return segments;
+}
+
+function selectDiverseTop<T extends { text: string; score: number }>(
+  candidates: T[],
+  limit: number,
+  maxSimilarity: number = 0.52
+): T[] {
+  const sorted = [...candidates].sort((a, b) => b.score - a.score);
+  const picked: T[] = [];
+  for (const cand of sorted) {
+    if (picked.length >= limit) break;
+    const tooSimilar = picked.some((p) => jaccardSimilarity(p.text, cand.text) >= maxSimilarity);
+    if (!tooSimilar) picked.push(cand);
+  }
+  return picked;
+}
+
+/**
+ * Intent-aware multi-passage Q&A retrieval over extracted PDF segments.
+ */
+export function answerDocumentQuestion(
+  question: string,
+  segments: TextSegment[],
+  quantitativeMetrics: QuantitativeMetric[],
+  actionItems: { action: string; page: number }[],
+  executiveThesis: string,
+  pageBreakdown: PageSectionSummary[]
+): AnsweredQuestionResult {
+  const cleanQ = question.trim();
+  const qLower = cleanQ.toLowerCase();
+
+  // Intent detection
+  const isOverviewIntent =
+    /\b(what is (this|the) (document|pdf|file|report|paper) about|summarize|summary|overview|main topic|tl;?dr|gist|purpose)\b/i.test(
+      qLower
+    );
+  const isMetricsIntent =
+    /\b(metrics?|numbers?|figures?|statistics?|percent(age)?s?|revenue|cost|budget|price|amount|how much|how many|kpi)\b/i.test(
+      qLower
+    );
+  const isActionIntent =
+    /\b(action items?|next steps?|todo|to-do|obligations?|requirements?|deliverables?|recommendations?|what should)\b/i.test(
+      qLower
+    );
+  const isDateIntent =
+    /\b(when|date|dates|deadline|deadlines|due|timeline|schedule|quarter|month|year)\b/i.test(
+      qLower
+    );
+
+  // Direct high-confidence synthesis for overview questions
+  if (isOverviewIntent && executiveThesis) {
+    const topTitles = pageBreakdown
+      .map((p) => p.inferredTitle)
+      .filter((t) => !/^Page \d+ Overview$/i.test(t))
+      .slice(0, 4);
+    const topicSuffix = topTitles.length > 0 ? ` Key sections cover: ${topTitles.join('; ')}.` : '';
+    return {
+      question: cleanQ,
+      answer: `${executiveThesis}${topicSuffix}`,
+      surroundingContext: executiveThesis,
+      pageReference: 1,
+      confidence: 'High Relevance',
+      evidence: segments
+        .filter((s) => !s.isHeading)
+        .slice(0, 3)
+        .map((s) => ({ text: s.text, page: s.page, section: s.sectionTitle })),
+    };
+  }
+
+  // Direct synthesis for metrics/numbers questions
+  if (isMetricsIntent && quantitativeMetrics.length > 0) {
+    const topMetrics = quantitativeMetrics.slice(0, 5);
+    const formatted = topMetrics
+      .map((m) => `${m.metric} (${m.context} [Page ${m.page}])`)
+      .join('; ');
+    return {
+      question: cleanQ,
+      answer: `Key metrics found in the document: ${formatted}.`,
+      surroundingContext: topMetrics[0].context,
+      pageReference: topMetrics[0].page,
+      confidence: 'High Relevance',
+      evidence: topMetrics.map((m) => ({
+        text: `${m.metric}: ${m.context}`,
+        page: m.page,
+      })),
+    };
+  }
+
+  // Direct synthesis for action items questions
+  if (isActionIntent && actionItems.length > 0) {
+    const topActions = actionItems.slice(0, 4);
+    return {
+      question: cleanQ,
+      answer: topActions.map((a) => `${a.action} [Page ${a.page}]`).join(' '),
+      surroundingContext: topActions[0].action,
+      pageReference: topActions[0].page,
+      confidence: 'High Relevance',
+      evidence: topActions.map((a) => ({ text: a.action, page: a.page })),
+    };
+  }
+
+  // Build BM25-style weighted retrieval with stemmer + synonym expansion + bigrams
+  const qTokens = tokenize(cleanQ);
+  const qStems = qTokens.map(stemToken);
+  const expandedTerms = new Set<string>(qStems);
+  for (const t of qTokens) {
+    const syns = SYNONYM_MAP[t] || SYNONYM_MAP[stemToken(t)] || [];
+    for (const s of syns) expandedTerms.add(stemToken(s));
+  }
+
+  // Bigrams from raw query tokens
+  const bigrams: string[] = [];
+  for (let i = 0; i < qTokens.length - 1; i++) {
+    bigrams.push(`${qTokens[i]} ${qTokens[i + 1]}`);
+  }
+
+  // Document frequency across segments
+  const docFreq: Record<string, number> = {};
+  const segStemsList = segments.map((seg) => {
+    const stems = new Set(tokenize(`${seg.sectionTitle} ${seg.text}`).map(stemToken));
+    for (const st of stems) {
+      docFreq[st] = (docFreq[st] || 0) + 1;
+    }
+    return stems;
+  });
+
+  const N = Math.max(1, segments.length);
+  const scored: { seg: TextSegment; score: number; exactHits: number }[] = [];
+
+  segments.forEach((seg, idx) => {
+    if (seg.text.length < 10) return;
+    const lower = seg.text.toLowerCase();
+    const secLower = seg.sectionTitle.toLowerCase();
+    const segStems = segStemsList[idx];
+
+    let score = 0;
+    let exactHits = 0;
+
+    // 1. Exact stemmed query token matches (weighted by IDF)
+    for (const qs of qStems) {
+      if (segStems.has(qs) || lower.includes(qs)) {
+        const df = docFreq[qs] || 1;
+        const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+        score += 2.2 * Math.max(0.5, idf);
+        exactHits++;
+      }
+      if (secLower.includes(qs)) {
+        score += 1.2;
+      }
+    }
+
+    // 2. Synonym matches (lower weight than exact)
+    for (const exp of expandedTerms) {
+      if (!qStems.includes(exp) && (segStems.has(exp) || lower.includes(exp))) {
+        score += 0.85;
+      }
+    }
+
+    // 3. Phrase / bigram match boost
+    for (const bg of bigrams) {
+      if (lower.includes(bg)) score += 3.0;
+    }
+
+    // 4. Intent-specific signal boosts
+    if (isDateIntent && /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|20\d{2}|q[1-4]|deadline|due|schedule)\b/i.test(lower)) {
+      score += 1.5;
+    }
+    if (isMetricsIntent && /(\$\s*\d|\d+%|\d{2,})/.test(lower)) {
+      score += 1.5;
+    }
+    if (isActionIntent && /\b(must|shall|should|ensure|complete|deliver|responsible|recommend)\b/i.test(lower)) {
+      score += 1.5;
+    }
+
+    // Slight preference for informative body statements over bare headings
+    if (!seg.isHeading) score *= 1.15;
+
+    if (score > 0.5) {
+      scored.push({ seg, score, exactHits });
+    }
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+
+  if (scored.length === 0) {
+    return {
+      question: cleanQ,
+      answer:
+        'No direct passage matching those terms was found in the extracted text. Try rephrasing with keywords from the document, or check if the PDF pages are scanned images (use OCR PDF first).',
+      confidence: 'Low Relevance',
+      evidence: [],
+    };
+  }
+
+  // Pick up to 3 diverse top passages
+  const chosen: typeof scored = [];
+  for (const item of scored) {
+    if (chosen.length >= 3) break;
+    const dup = chosen.some((c) => jaccardSimilarity(c.seg.text, item.seg.text) >= 0.58);
+    if (!dup) chosen.push(item);
+  }
+
+  const top = chosen[0];
+  const coverage = qStems.length > 0 ? top.exactHits / qStems.length : 0;
+  const confidence: AnsweredQuestionResult['confidence'] =
+    coverage >= 0.5 || top.score >= 5.0
+      ? 'High Relevance'
+      : top.score >= 2.0
+      ? 'Medium Relevance'
+      : 'Low Relevance';
+
+  const synthesizedAnswer =
+    chosen.length === 1
+      ? `${top.seg.text} [Page ${top.seg.page}]`
+      : chosen
+          .map((c) => `${c.seg.text}${/[.?!]$/.test(c.seg.text) ? '' : '.'} [Page ${c.seg.page}]`)
+          .join(' ');
+
+  return {
+    question: cleanQ,
+    answer: synthesizedAnswer,
+    surroundingContext: top.seg.text,
+    pageReference: top.seg.page,
+    confidence,
+    evidence: chosen.map((c) => ({
+      text: c.seg.text,
+      page: c.seg.page,
+      section: c.seg.sectionTitle,
+    })),
   };
 }
 
 /**
- * Split text into individual sentences
- */
-export function extractSentences(text: string): string[] {
-  return text
-    .split(/(?<=[.?!])\s+(?=[A-Z0-9])/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 20 && s.length < 400);
-}
-
-/**
- * Advanced multi-depth document analysis engine
+ * Advanced multi-depth document analysis engine (BM25 + MMR + Intent-Aware Q&A)
  */
 export function analyzeDocumentText(
   pages: { pageNumber: number; text: string }[],
   question?: string
 ): DocumentAnalysis {
-  const fullText = pages.map((p) => p.text).join(' ');
+  const fullText = pages.map((p) => p.text).join('\n');
   const rawWords = fullText.split(/\s+/).filter((w) => w.length > 0);
   const wordCount = rawWords.length;
   const charCount = fullText.length;
   const pageCount = pages.length;
   const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
-  // Default empty state for raster/scanned image PDFs with negligible selectable text
   if (wordCount < 10) {
     return {
       wordCount,
@@ -95,168 +482,195 @@ export function analyzeDocumentText(
       readingTimeMinutes: 1,
       complexityScore: 'Low / Scanned Image',
       lexicalRichnessPercent: 0,
-      executiveThesis: 'This document contains mostly scanned images or non-extractable graphical content without OCR layers.',
+      executiveThesis:
+        'This document contains mostly scanned images or non-extractable graphical content without embedded OCR text layers.',
       strategicHighlights: [
         'Document text extraction yielded limited selectable text.',
-        'Use OCR PDF tool if this document consists of scanned paper pages.',
+        'Run the OCR PDF tool first to extract searchable text from scanned pages.',
       ],
-      recommendations: ['Apply optical character recognition (OCR) before textual parsing.'],
+      recommendations: ['Use OCR PDF to convert scanned pages into searchable text before summarizing.'],
       citedFindings: [],
       quantitativeMetrics: [],
       actionItems: [],
       pageBreakdown: pages.map((p) => ({
         pageNumber: p.pageNumber,
         inferredTitle: `Page ${p.pageNumber}`,
-        keyPoints: ['Scanned raster content.'],
+        keyPoints: ['Scanned or non-textual page content.'],
       })),
       glossary: [],
       comprehensiveDigest: 'Non-textual or scanned document.',
+      suggestedQuestions: ['What is this document about?'],
     };
   }
 
-  // Common stopwords list
-  const stopWords = new Set([
-    'the', 'and', 'for', 'that', 'this', 'with', 'from', 'have', 'are', 'was',
-    'were', 'will', 'been', 'which', 'their', 'they', 'what', 'when', 'where',
-    'more', 'about', 'some', 'also', 'into', 'than', 'them', 'other', 'then',
-    'there', 'these', 'could', 'would', 'should', 'each', 'such', 'only',
-  ]);
+  const cleanTokens = tokenize(fullText).map(stemToken).filter((w) => w.length >= 3);
+  const uniqueStems = new Set(cleanTokens);
+  const lexicalRichnessPercent = Math.min(
+    100,
+    Math.round((uniqueStems.size / Math.max(1, cleanTokens.length)) * 100)
+  );
 
-  const cleanWords = rawWords
-    .map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ''))
-    .filter((w) => w.length > 3 && !stopWords.has(w));
+  // Extract structured segments preserving headings and line breaks
+  const segments = extractDocumentSegments(pages);
+  const bodySegments = segments.filter((s) => !s.isHeading && s.text.length >= 16);
+  const fallbackSegments = bodySegments.length > 0 ? bodySegments : segments;
 
-  const uniqueWords = new Set(cleanWords);
-  const lexicalRichnessPercent = Math.min(100, Math.round((uniqueWords.size / Math.max(1, cleanWords.length)) * 100));
-
-  // Compute word frequencies
-  const wordFrequencies: Record<string, number> = {};
-  for (const w of cleanWords) {
-    wordFrequencies[w] = (wordFrequencies[w] || 0) + 1;
-  }
-
-  // Parse all sentences with page references and informative scores
-  const allSentencesWithPages: { sentence: string; page: number; score: number }[] = [];
-  const allSentencesList: { sentence: string; page: number }[] = [];
-
-  pages.forEach((p) => {
-    const sentences = extractSentences(p.text);
-    sentences.forEach((sentence, idx) => {
-      allSentencesList.push({ sentence, page: p.pageNumber });
-
-      const sWords = sentence.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/);
-      let score = 0;
-      for (const sw of sWords) {
-        score += wordFrequencies[sw] || 0;
+  // Compute TF-IDF across segments
+  const tf: Record<string, number> = {};
+  const df: Record<string, number> = {};
+  const segTokens = fallbackSegments.map((seg) => {
+    const stems = tokenize(seg.text).map(stemToken);
+    const seen = new Set<string>();
+    for (const st of stems) {
+      tf[st] = (tf[st] || 0) + 1;
+      if (!seen.has(st)) {
+        df[st] = (df[st] || 0) + 1;
+        seen.add(st);
       }
-
-      // Boost topic sentences near top of page
-      if (idx === 0) score *= 1.4;
-      // Boost sentences with numbers / percentages / metrics
-      if (/\d+/.test(sentence)) score *= 1.25;
-      // Boost sentences with definitive verbs
-      if (/\b(found|concluded|demonstrated|results|discovered|achieved|improved|critical|key)\b/i.test(sentence)) {
-        score *= 1.3;
-      }
-
-      allSentencesWithPages.push({
-        sentence,
-        page: p.pageNumber,
-        score: score / Math.max(1, sWords.length),
-      });
-    });
+    }
+    return stems;
   });
 
-  // Calculate readability complexity
-  const avgSentenceLength = wordCount / Math.max(1, allSentencesList.length);
+  const totalSegs = Math.max(1, fallbackSegments.length);
+  const scoredSegments = fallbackSegments.map((seg, idx) => {
+    const stems = segTokens[idx];
+    let score = 0;
+    for (const st of stems) {
+      const idf = Math.log(1 + totalSegs / (df[st] || 1));
+      score += (tf[st] || 1) * idf;
+    }
+    // Normalize by length with mild preference for medium-length informative sentences
+    const norm = Math.pow(Math.max(4, stems.length), 0.7);
+    score = score / norm;
+
+    // Positional & rhetorical importance signals
+    if (seg.page === 1 && seg.indexOnPage <= 3) score *= 1.35;
+    if (seg.page === pageCount && /\b(conclu|summar|overall|final|result|recommend)\b/i.test(seg.text)) {
+      score *= 1.35;
+    }
+    if (/\b(abstract|overview|executive|summary|conclusion|results|findings|key)\b/i.test(seg.sectionTitle)) {
+      score *= 1.3;
+    }
+    if (/(\$\s*\d|\d+%|\b\d+(?:\.\d+)?\s*(?:million|billion|ms|gb|mb|users|days|months|years)\b)/i.test(seg.text)) {
+      score *= 1.25;
+    }
+    if (/\b(demonstrat|conclud|achiev|improv|increas|decreas|reduc|propos|implement|deliver|found)\b/i.test(seg.text)) {
+      score *= 1.2;
+    }
+    // Penalize noisy table-of-contents / dotted leader / URL-only lines
+    if (/\.{4,}|^https?:\/\/\S+$/i.test(seg.text)) {
+      score *= 0.25;
+    }
+
+    return { ...seg, score };
+  });
+
+  // Readability complexity
+  const avgWordsPerSeg = wordCount / Math.max(1, fallbackSegments.length);
   let complexityScore = 'Professional Business (Standard)';
-  if (avgSentenceLength > 24) {
-    complexityScore = 'Advanced Academic / Legal (High Density)';
-  } else if (avgSentenceLength < 14) {
-    complexityScore = 'Direct & Accessible (Clear Prose)';
+  if (avgWordsPerSeg > 22) {
+    complexityScore = 'Advanced Technical / Legal (High Density)';
+  } else if (avgWordsPerSeg < 12) {
+    complexityScore = 'Concise & Structured (Bullet / Tabular)';
   }
 
-  // Sort sentences by informational density
-  const ranked = [...allSentencesWithPages].sort((a, b) => b.score - a.score);
+  // 1. Executive Briefing (MMR-deduplicated)
+  const topThesisSegs = selectDiverseTop(scoredSegments, 3, 0.45);
+  const executiveThesis =
+    topThesisSegs.length > 0
+      ? topThesisSegs
+          .map((s) => `${s.text}${/[.?!]$/.test(s.text) ? '' : '.'}`)
+          .join(' ')
+      : 'Document analyzed successfully.';
 
-  // 1. Executive Briefing Structure
-  const topSentences = ranked.slice(0, 4).map((r) => r.sentence);
-  const executiveThesis = topSentences.length > 0
-    ? topSentences.slice(0, 2).join(' ') + ' ' + (topSentences[2] || '')
-    : 'Document analyzed successfully.';
+  const strategicHighlights = selectDiverseTop(scoredSegments, 5, 0.5).map(
+    (s) => `${s.text} [Page ${s.page}]`
+  );
 
-  const strategicHighlights = ranked.slice(0, 4).map((r) => r.sentence);
+  // Recommendations / Directives grounded in document text
+  const recCandidates = scoredSegments.filter((s) =>
+    /\b(recommend|recommendation|should|must|shall|suggest|ensure|next steps?|plan to|propose|require)\b/i.test(
+      s.text
+    )
+  );
+  const pickedRecs = selectDiverseTop(recCandidates, 4, 0.5);
+  const recommendations =
+    pickedRecs.length > 0
+      ? pickedRecs.map((r) => `${r.text} [Page ${r.page}]`)
+      : selectDiverseTop(
+          scoredSegments.filter((s) => !topThesisSegs.some((t) => t.text === s.text)),
+          3,
+          0.45
+        ).map((r) => `Review "${r.sectionTitle}": ${r.text} [Page ${r.page}]`);
 
-  // Recommendations extracted from imperative or conclusive statements
-  const recCandidates = allSentencesWithPages
-    .filter((s) => /\b(recommend|recommendation|should|suggest|must|ensure|future work|next steps|strategy)\b/i.test(s.sentence))
-    .sort((a, b) => b.score - a.score);
-  const recommendations = recCandidates.length > 0
-    ? recCandidates.slice(0, 3).map((r) => `${r.sentence} [Page ${r.page}]`)
-    : [
-        'Continue periodic assessment of documented workflows.',
-        'Validate operational assumptions against live benchmarks.',
-      ];
-
-  // 2. Key Takeaways & Citations Structure
-  const citedFindings = ranked.slice(0, 6).map((r) => ({
-    text: r.sentence,
+  // 2. Cited Findings
+  const citedFindings = selectDiverseTop(scoredSegments, 6, 0.52).map((r) => ({
+    text: r.text,
     page: r.page,
   }));
 
-  // Extract Quantitative Metrics & Numbers
+  // Extract Quantitative Metrics
   const quantitativeMetrics: QuantitativeMetric[] = [];
-  const metricRegex = /(?:\$\s*\d+(?:\.\d+)?(?:\s*(?:million|billion|k|M|B))?|\b\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:GB|MB|ms|users|samples|iterations|sec|seconds|percent|accuracy|rate)\b)/gi;
+  const metricRegex =
+    /(?:\$\s*\d+(?:,\d{3})*(?:\.\d+)?(?:\s*(?:million|billion|trillion|k|M|B))?|\b\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:GB|MB|KB|ms|sec|seconds|minutes|hours|days|months|years|users|samples|iterations|accuracy|rate|x)\b)/gi;
 
-  for (const item of allSentencesList) {
-    const matches = item.sentence.match(metricRegex);
-    if (matches && matches.length > 0) {
+  for (const seg of fallbackSegments) {
+    const matches = seg.text.match(metricRegex);
+    if (matches) {
       for (const m of matches) {
-        if (!quantitativeMetrics.some((q) => q.metric === m)) {
+        const normM = m.trim();
+        if (!quantitativeMetrics.some((q) => q.metric === normM && q.page === seg.page)) {
           quantitativeMetrics.push({
-            metric: m.trim(),
-            context: item.sentence,
-            page: item.page,
+            metric: normM,
+            context: seg.text,
+            page: seg.page,
           });
         }
       }
     }
-    if (quantitativeMetrics.length >= 6) break;
+    if (quantitativeMetrics.length >= 8) break;
   }
 
-  // Extract Action Items & Obligations
+  // Action Items
   const actionItems: { action: string; page: number }[] = [];
-  const actionRegex = /\b(must|shall|will require|ensure that|responsible for|deadline|action item|to be completed|mandated)\b/i;
-  for (const item of allSentencesList) {
-    if (actionRegex.test(item.sentence)) {
-      actionItems.push({ action: item.sentence, page: item.page });
-      if (actionItems.length >= 4) break;
+  const actionRegex =
+    /\b(must|shall|will require|ensure|responsible for|deadline|due by|action item|to be completed|mandated|deliverable|should)\b/i;
+  for (const seg of fallbackSegments) {
+    if (actionRegex.test(seg.text) && !actionItems.some((a) => jaccardSimilarity(a.action, seg.text) > 0.6)) {
+      actionItems.push({ action: seg.text, page: seg.page });
+      if (actionItems.length >= 6) break;
     }
   }
 
-  // 3. Comprehensive Digest Structure (Section & Page Breakdown)
+  // 3. Page-by-Page Breakdown (using preserved line breaks!)
   const pageBreakdown: PageSectionSummary[] = pages.map((p) => {
-    const pageSentences = extractSentences(p.text);
-    const lines = p.text.split('\n').map((l) => l.trim()).filter((l) => l.length > 3 && l.length < 80);
-    const inferredTitle = lines[0] || `Page ${p.pageNumber} Overview`;
+    const pageSegs = scoredSegments.filter((s) => s.page === p.pageNumber);
+    const headings = segments.filter((s) => s.page === p.pageNumber && s.isHeading);
+    const lines = p.text
+      .split(/\r?\n+/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 3 && l.length < 90);
+    const inferredTitle = headings[0]?.text || lines[0] || `Page ${p.pageNumber} Overview`;
+    const keyPoints = selectDiverseTop(pageSegs, 3, 0.5).map((s) => s.text);
 
     return {
       pageNumber: p.pageNumber,
       inferredTitle,
-      keyPoints: pageSentences.slice(0, 2),
+      keyPoints,
     };
   });
 
-  // Extract Glossary of Acronyms and Specialized Terms
+  // Glossary of Acronyms
   const acronymRegex = /\b[A-Z]{2,6}\b/g;
   const acronymCounts: Record<string, { count: number; context: string; page: number }> = {};
-  for (const item of allSentencesList) {
-    const matches = item.sentence.match(acronymRegex);
+  const ignoredAcronyms = new Set(['PDF', 'AND', 'FOR', 'NOT', 'THE', 'PAGE', 'WITH', 'FROM', 'THIS', 'THAT']);
+  for (const seg of fallbackSegments) {
+    const matches = seg.text.match(acronymRegex);
     if (matches) {
       for (const acr of matches) {
-        if (!['PDF', 'AND', 'FOR', 'NOT', 'THE', 'PAGE'].includes(acr)) {
+        if (!ignoredAcronyms.has(acr)) {
           if (!acronymCounts[acr]) {
-            acronymCounts[acr] = { count: 1, context: item.sentence, page: item.page };
+            acronymCounts[acr] = { count: 1, context: seg.text, page: seg.page };
           } else {
             acronymCounts[acr].count += 1;
           }
@@ -275,53 +689,30 @@ export function analyzeDocumentText(
       page: data.page,
     }));
 
-  const comprehensiveDigest = pages
-    .map((p) => {
-      const s = extractSentences(p.text).slice(0, 2).join(' ');
-      return `Section [Page ${p.pageNumber}]: ${s || p.text.slice(0, 150) + '...'}`;
-    })
+  const comprehensiveDigest = pageBreakdown
+    .map((pb) => `Section [Page ${pb.pageNumber} — ${pb.inferredTitle}]: ${pb.keyPoints.join(' ')}`)
     .join('\n\n');
 
-  // 4. Interactive Q&A Search Engine
-  let answeredQuestion: DocumentAnalysis['answeredQuestion'];
+  // Dynamic Suggested Questions tailored to this specific document
+  const suggestedQuestions: string[] = ['What is this document about?'];
+  if (quantitativeMetrics.length > 0) suggestedQuestions.push('What are the key metrics & numbers?');
+  if (actionItems.length > 0) suggestedQuestions.push('What are the action items & requirements?');
+  const firstHeading = pageBreakdown.find((p) => !/^Page \d+ Overview$/i.test(p.inferredTitle))?.inferredTitle;
+  if (firstHeading && firstHeading.length < 48) {
+    suggestedQuestions.push(`What does "${firstHeading}" cover?`);
+  }
+
+  // 4. Intent-Aware Q&A
+  let answeredQuestion: AnsweredQuestionResult | undefined;
   if (question && question.trim().length > 0) {
-    const qTokens = question.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter((t) => t.length > 2 && !stopWords.has(t));
-    let bestMatch = { sentence: '', context: '', page: 1, score: 0 };
-
-    allSentencesList.forEach((item) => {
-      const lower = item.sentence.toLowerCase();
-      let matchCount = 0;
-      for (const qt of qTokens) {
-        if (lower.includes(qt)) matchCount += 1;
-      }
-      if (matchCount > bestMatch.score) {
-        bestMatch = {
-          sentence: item.sentence,
-          context: item.sentence,
-          page: item.page,
-          score: matchCount,
-        };
-      }
-    });
-
-    if (bestMatch.score > 0) {
-      const confidence: 'High Relevance' | 'Medium Relevance' | 'Low Relevance' =
-        bestMatch.score >= 2 ? 'High Relevance' : 'Medium Relevance';
-
-      answeredQuestion = {
-        question: question.trim(),
-        answer: bestMatch.sentence,
-        surroundingContext: bestMatch.context,
-        pageReference: bestMatch.page,
-        confidence,
-      };
-    } else {
-      answeredQuestion = {
-        question: question.trim(),
-        answer: 'No matching passage containing these key terms was identified in the document.',
-        confidence: 'Low Relevance',
-      };
-    }
+    answeredQuestion = answerDocumentQuestion(
+      question,
+      segments,
+      quantitativeMetrics,
+      actionItems,
+      executiveThesis,
+      pageBreakdown
+    );
   }
 
   return {
@@ -340,6 +731,7 @@ export function analyzeDocumentText(
     pageBreakdown,
     glossary,
     comprehensiveDigest,
+    suggestedQuestions,
     answeredQuestion,
   };
 }
@@ -356,11 +748,11 @@ export async function createSummaryPdf(
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
 
-  const primaryColor = rgb(0.85, 0.22, 0.21); // Brand red
+  const primaryColor = rgb(0.85, 0.22, 0.21);
   const slateDark = rgb(0.09, 0.11, 0.15);
   const slateMuted = rgb(0.39, 0.45, 0.55);
 
-  let currentPage = doc.addPage([595, 842]); // A4
+  let currentPage: PDFPage = doc.addPage([595, 842]);
   let y = 780;
 
   const checkPageBreak = (neededSpace: number): PDFPage => {
@@ -380,36 +772,22 @@ export async function createSummaryPdf(
     maxWidth = 499
   ) => {
     const targetFont = isBold ? boldFont : font;
-    const words = text.split(' ');
-    let line = '';
+    const lines = wrapTextToLines(text, targetFont, fontSize, maxWidth);
     const lineHeight = fontSize + 4;
-
-    for (const w of words) {
-      const test = line ? `${line} ${w}` : w;
-      if (test.length * (fontSize * 0.52) > maxWidth) {
-        checkPageBreak(lineHeight);
-        currentPage.drawText(line, { x, y, size: fontSize, font: targetFont, color });
-        y -= lineHeight;
-        line = w;
-      } else {
-        line = test;
-      }
-    }
-    if (line) {
+    for (const ln of lines) {
       checkPageBreak(lineHeight);
-      currentPage.drawText(line, { x, y, size: fontSize, font: targetFont, color });
+      currentPage.drawText(ln, { x, y, size: fontSize, font: targetFont, color });
       y -= lineHeight;
     }
   };
 
-  // Header Title
   const modeLabels: Record<SummaryMode, string> = {
     executive: 'EXECUTIVE BRIEFING REPORT',
     bullets: 'KEY FINDINGS & CITATIONS REPORT',
     comprehensive: 'COMPREHENSIVE DIGEST REPORT',
   };
 
-  currentPage.drawText(`PDF-Doc — ${modeLabels[mode]}`, {
+  currentPage.drawText(`PDF-Doc - ${modeLabels[mode]}`, {
     x: 48,
     y,
     size: 16,
@@ -418,16 +796,12 @@ export async function createSummaryPdf(
   });
   y -= 20;
 
-  currentPage.drawText(`Document: ${fileName}  |  Generated by PDF Intelligence Engine`, {
-    x: 48,
-    y,
-    size: 9.5,
-    font,
-    color: slateMuted,
-  });
+  currentPage.drawText(
+    sanitizeWinAnsi(`Document: ${fileName}  |  Generated by PDF Intelligence Engine`),
+    { x: 48, y, size: 9.5, font, color: slateMuted }
+  );
   y -= 26;
 
-  // Overview Metrics Box
   checkPageBreak(50);
   currentPage.drawRectangle({
     x: 48,
@@ -440,14 +814,14 @@ export async function createSummaryPdf(
   });
 
   currentPage.drawText(
-    `Pages: ${analysis.pageCount}   |   Words: ${analysis.wordCount.toLocaleString()}   |   Reading Time: ~${analysis.readingTimeMinutes} min   |   Complexity: ${analysis.complexityScore}`,
+    sanitizeWinAnsi(
+      `Pages: ${analysis.pageCount}   |   Words: ${analysis.wordCount.toLocaleString()}   |   Reading Time: ~${analysis.readingTimeMinutes} min`
+    ),
     { x: 58, y: y - 28, size: 9, font: boldFont, color: slateDark }
   );
   y -= 64;
 
-  // RENDER SECTIONS BASED ON SELECTED DEPTH
   if (mode === 'executive') {
-    // 1. EXECUTIVE THESIS
     currentPage.drawText('EXECUTIVE THESIS & STRATEGIC OVERVIEW', {
       x: 48,
       y,
@@ -459,7 +833,6 @@ export async function createSummaryPdf(
     drawWrappedText(analysis.executiveThesis, 48, 9.5, false, slateDark);
     y -= 14;
 
-    // 2. STRATEGIC HIGHLIGHTS
     checkPageBreak(40);
     currentPage.drawText('KEY STRATEGIC HIGHLIGHTS', {
       x: 48,
@@ -475,9 +848,8 @@ export async function createSummaryPdf(
     }
     y -= 10;
 
-    // 3. RECOMMENDATIONS
     checkPageBreak(40);
-    currentPage.drawText('RECOMMENDED ACTIONS & DIRECTIVES', {
+    currentPage.drawText('RECOMMENDED ACTIONS & FOCUS AREAS', {
       x: 48,
       y,
       size: 11,
@@ -490,7 +862,6 @@ export async function createSummaryPdf(
       y -= 4;
     }
   } else if (mode === 'bullets') {
-    // 1. CITED FINDINGS
     currentPage.drawText('VERIFIED FINDINGS WITH PAGE CITATIONS', {
       x: 48,
       y,
@@ -505,7 +876,6 @@ export async function createSummaryPdf(
     }
     y -= 12;
 
-    // 2. QUANTITATIVE METRICS & DATA POINTS
     if (analysis.quantitativeMetrics.length > 0) {
       checkPageBreak(50);
       currentPage.drawText('EXTRACTED QUANTITATIVE METRICS & DATA POINTS', {
@@ -523,7 +893,6 @@ export async function createSummaryPdf(
       y -= 10;
     }
 
-    // 3. ACTION ITEMS
     if (analysis.actionItems.length > 0) {
       checkPageBreak(50);
       currentPage.drawText('DETECTED OBLIGATIONS & ACTION ITEMS', {
@@ -540,8 +909,6 @@ export async function createSummaryPdf(
       }
     }
   } else {
-    // COMPREHENSIVE DIGEST
-    // 1. PAGE-BY-PAGE SECTION BREAKDOWN
     currentPage.drawText('DOCUMENT SECTION & PAGE BREAKDOWN', {
       x: 48,
       y,
@@ -553,14 +920,7 @@ export async function createSummaryPdf(
 
     for (const pb of analysis.pageBreakdown) {
       checkPageBreak(30);
-      currentPage.drawText(`Page ${pb.pageNumber}: ${pb.inferredTitle}`, {
-        x: 52,
-        y,
-        size: 9.5,
-        font: boldFont,
-        color: slateDark,
-      });
-      y -= 14;
+      drawWrappedText(`Page ${pb.pageNumber}: ${pb.inferredTitle}`, 52, 9.5, true, slateDark, 490);
       if (pb.keyPoints.length > 0) {
         drawWrappedText(pb.keyPoints.join(' '), 60, 8.5, false, slateMuted, 480);
         y -= 4;
@@ -568,7 +928,6 @@ export async function createSummaryPdf(
     }
     y -= 12;
 
-    // 2. GLOSSARY OF TERMS
     if (analysis.glossary.length > 0) {
       checkPageBreak(50);
       currentPage.drawText('KEY TERMINOLOGY & ACRONYMS', {
@@ -580,46 +939,32 @@ export async function createSummaryPdf(
       });
       y -= 16;
       for (const g of analysis.glossary) {
-        drawWrappedText(`- ${g.term} (${g.count} occurrences): ${g.context} [Page ${g.page}]`, 54, 8.5, false, slateDark);
+        drawWrappedText(
+          `- ${g.term} (${g.count} occurrences): ${g.context} [Page ${g.page}]`,
+          54,
+          8.5,
+          false,
+          slateDark
+        );
         y -= 4;
       }
     }
   }
 
-  // QUESTION & ANSWER BOX (IF SUBMITTED)
   if (analysis.answeredQuestion) {
-    checkPageBreak(70);
-    y -= 10;
-    currentPage.drawRectangle({
-      x: 48,
-      y: y - 56,
-      width: 499,
-      height: 60,
-      color: rgb(0.96, 0.98, 1.0),
-      borderColor: rgb(0.75, 0.85, 1.0),
-      borderWidth: 1,
-    });
-
-    currentPage.drawText(`QUERY: "${analysis.answeredQuestion.question}" (${analysis.answeredQuestion.confidence})`, {
-      x: 58,
-      y: y - 20,
-      size: 9.5,
-      font: boldFont,
-      color: rgb(0.1, 0.35, 0.75),
-    });
-
+    checkPageBreak(90);
+    y -= 12;
     currentPage.drawText(
-      `Answer [Page ${analysis.answeredQuestion.pageReference || 1}]: ${analysis.answeredQuestion.answer.slice(0, 110)}...`,
-      { x: 58, y: y - 40, size: 8.5, font, color: slateDark }
+      sanitizeWinAnsi(`QUERY: "${analysis.answeredQuestion.question}" (${analysis.answeredQuestion.confidence})`),
+      { x: 48, y, size: 10, font: boldFont, color: rgb(0.1, 0.35, 0.75) }
     );
+    y -= 15;
+    drawWrappedText(analysis.answeredQuestion.answer, 48, 9, false, slateDark, 499);
   }
 
   return await doc.save();
 }
 
-/**
- * Execution handler for ToolShell
- */
 export async function executeAiSummary(
   files: File[],
   options: AiSummaryOptions,

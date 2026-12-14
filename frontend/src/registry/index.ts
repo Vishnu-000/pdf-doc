@@ -43,6 +43,10 @@ import { signMetadata } from '../tools/sign/metadata';
 import { executeSign } from '../tools/sign/logic';
 import { SignComponent } from '../tools/sign/Component';
 
+import { docEditorMetadata } from '../tools/doc-editor/metadata';
+import { executeDocEditor } from '../tools/doc-editor/logic';
+import { DocEditorComponent } from '../tools/doc-editor/Component';
+
 // Conversion tools
 import { jpgToPdfMetadata } from '../tools/jpg-to-pdf/metadata';
 import { executeJpgToPdf } from '../tools/jpg-to-pdf/logic';
@@ -191,6 +195,23 @@ export const ACTIVE_TOOLS: Record<string, ActiveToolDefinition> = {
       signatureHeight: 60,
     },
   },
+  'doc-editor': {
+    metadata: docEditorMetadata,
+    execute: executeDocEditor,
+    Component: DocEditorComponent,
+    defaultOptions: {
+      findText: '',
+      replaceText: '',
+      overlays: [],
+      pageRotations: {},
+      deletedPages: [],
+      defaultTextColor: '#0f172a',
+      defaultFontSize: 14,
+      defaultHighlightColor: '#facc15',
+      docxBlocks: [],
+      docxExportFormat: 'docx',
+    },
+  },
   'jpg-to-pdf': {
     metadata: jpgToPdfMetadata,
     execute: executeJpgToPdf,
@@ -315,6 +336,7 @@ export const ALL_TOOLS_METADATA: ToolMetadata[] = [
   organizeMetadata,
   batchPdfMetadata,
   // Edit PDF
+  docEditorMetadata,
   rotateMetadata,
   pageNumbersMetadata,
   watermarkMetadata,

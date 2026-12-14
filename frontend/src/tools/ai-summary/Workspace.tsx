@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
   AiSummaryOptions,
+  AnsweredQuestionResult,
   DocumentAnalysis,
   analyzeDocumentText,
-  SummaryMode,
 } from './logic';
 import { extractPdfText } from '../../lib/pdf-renderer';
 import { readFileAsArrayBuffer, formatBytes } from '../../lib/file-utils';
 import { PageGrid } from '../../components/common/PageGrid';
 import {
   Sparkles,
-  FileText,
   Clock,
   BookOpen,
   Award,
@@ -37,30 +36,37 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
   setOptions,
   onReset,
 }) => {
+  const [cachedPages, setCachedPages] = useState<{ pageNumber: number; text: string }[] | null>(null);
   const [analysis, setAnalysis] = useState<DocumentAnalysis | null>(null);
+  const [qaHistory, setQaHistory] = useState<AnsweredQuestionResult[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [progressMsg, setProgressMsg] = useState<string>('Analyzing document text...');
   const [activeTab, setActiveTab] = useState<'insights' | 'pages'>('insights');
   const [localQuestion, setLocalQuestion] = useState<string>(options.userQuestion || '');
 
-  // Extract text and analyze document on mount or when file changes
+  // Extract text once per uploaded file
   useEffect(() => {
     let isMounted = true;
 
     async function runAnalysis() {
       try {
         setLoading(true);
+        setQaHistory([]);
         const buffer = await readFileAsArrayBuffer(file);
         const pages = await extractPdfText(buffer, (cur, tot) => {
           if (isMounted) {
-            setProgressMsg(`Extracting text from page ${cur} of ${tot}...`);
+            setProgressMsg(`Extracting layout & text from page ${cur} of ${tot}...`);
           }
         });
 
         if (isMounted) {
-          setProgressMsg('Generating multi-depth intelligence model...');
+          setProgressMsg('Running BM25 + semantic intelligence engine...');
           const result = analyzeDocumentText(pages, options.userQuestion);
+          setCachedPages(pages);
           setAnalysis(result);
+          if (result.answeredQuestion) {
+            setQaHistory([result.answeredQuestion]);
+          }
           setLoading(false);
         }
       } catch (err) {
@@ -78,18 +84,35 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
     };
   }, [file]);
 
-  // Re-run Q&A when userQuestion changes
+  // Sync sidebar question changes instantly when cachedPages is ready
+  useEffect(() => {
+    if (!cachedPages) return;
+    const q = (options.userQuestion || '').trim();
+    setLocalQuestion(options.userQuestion || '');
+    if (!q) return;
+    const result = analyzeDocumentText(cachedPages, q);
+    setAnalysis(result);
+    if (result.answeredQuestion) {
+      setQaHistory((prev) => {
+        if (prev[0]?.question === result.answeredQuestion!.question) return prev;
+        return [result.answeredQuestion!, ...prev.slice(0, 4)];
+      });
+    }
+  }, [options.userQuestion, cachedPages]);
+
   const handleAskQuestion = (q: string) => {
-    if (!analysis) return;
-    setOptions((prev) => ({ ...prev, userQuestion: q }));
-    setLoading(true);
-    setTimeout(async () => {
-      const buffer = await readFileAsArrayBuffer(file);
-      const pages = await extractPdfText(buffer);
-      const result = analyzeDocumentText(pages, q);
-      setAnalysis(result);
-      setLoading(false);
-    }, 50);
+    const trimmed = q.trim();
+    if (!trimmed || !cachedPages) return;
+    setLocalQuestion(trimmed);
+    setOptions((prev) => ({ ...prev, userQuestion: trimmed }));
+    const result = analyzeDocumentText(cachedPages, trimmed);
+    setAnalysis(result);
+    if (result.answeredQuestion) {
+      setQaHistory((prev) => [
+        result.answeredQuestion!,
+        ...prev.filter((item) => item.question !== result.answeredQuestion!.question).slice(0, 4),
+      ]);
+    }
   };
 
   if (loading) {
@@ -101,7 +124,7 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
         <Loader2 size={28} className="text-brand-500 animate-spin mb-3" />
         <p className="text-sm font-semibold text-slate-800">{progressMsg}</p>
         <p className="text-xs text-slate-400 mt-1">
-          Extracting text layers and computing semantic density client-side...
+          Extracting structured text layers and computing relevance client-side...
         </p>
       </div>
     );
@@ -134,9 +157,7 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
               <Sparkles size={20} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900 truncate">
-                {file.name}
-              </h3>
+              <h3 className="text-sm font-bold text-slate-900 truncate">{file.name}</h3>
               <p className="text-xs text-slate-400">
                 {formatBytes(file.size)} • {analysis.pageCount} Pages • {analysis.wordCount.toLocaleString()} Words
               </p>
@@ -188,9 +209,7 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
               <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">
                 Reading Time
               </span>
-              <span className="text-xs font-bold text-slate-800">
-                ~{analysis.readingTimeMinutes} min
-              </span>
+              <span className="text-xs font-bold text-slate-800">~{analysis.readingTimeMinutes} min</span>
             </div>
           </div>
 
@@ -212,9 +231,7 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
               <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">
                 Lexical Diversity
               </span>
-              <span className="text-xs font-bold text-slate-800">
-                {analysis.lexicalRichnessPercent}% unique
-              </span>
+              <span className="text-xs font-bold text-slate-800">{analysis.lexicalRichnessPercent}% unique</span>
             </div>
           </div>
 
@@ -224,9 +241,7 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
               <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">
                 Data Points
               </span>
-              <span className="text-xs font-bold text-slate-800">
-                {analysis.quantitativeMetrics.length} metrics
-              </span>
+              <span className="text-xs font-bold text-slate-800">{analysis.quantitativeMetrics.length} metrics</span>
             </div>
           </div>
         </div>
@@ -239,38 +254,103 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Real-time Q&A Output (if asked) */}
-          {analysis.answeredQuestion && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-50/80 to-indigo-50/80 border border-blue-200 shadow-xs">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                  <HelpCircle size={15} className="text-blue-600" />
-                  Q&A Result: "{analysis.answeredQuestion.question}"
-                </span>
-                <span className="text-[10px] font-bold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-full border border-blue-200">
-                  {analysis.answeredQuestion.confidence}
-                </span>
+          {/* Interactive Question Ask Bar + Suggested Questions */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div className="flex flex-col sm:flex-row items-center gap-2">
+              <div className="relative flex-1 w-full">
+                <input
+                  type="text"
+                  value={localQuestion}
+                  onChange={(e) => setLocalQuestion(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleAskQuestion(localQuestion);
+                  }}
+                  placeholder="Ask any question about this document (e.g. 'What is this document about?' or 'What are the metrics?')..."
+                  className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                />
+                <Search size={14} className="absolute left-3 top-3 text-slate-400" />
               </div>
-              <p className="text-xs text-slate-800 leading-relaxed font-medium bg-white/80 p-3 rounded-xl border border-blue-100">
-                "{analysis.answeredQuestion.answer}"
-              </p>
-              {analysis.answeredQuestion.pageReference && (
-                <div className="mt-2 text-[11px] font-semibold text-blue-700 flex items-center gap-1">
-                  <span>Source: Page {analysis.answeredQuestion.pageReference}</span>
+              <button
+                type="button"
+                onClick={() => handleAskQuestion(localQuestion)}
+                className="w-full sm:w-auto px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+              >
+                Ask AI
+              </button>
+            </div>
+
+            {analysis.suggestedQuestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mr-1">
+                  Suggested:
+                </span>
+                {analysis.suggestedQuestions.map((sq) => (
+                  <button
+                    key={sq}
+                    type="button"
+                    onClick={() => handleAskQuestion(sq)}
+                    className="text-[11px] font-medium px-2.5 py-1 bg-white hover:bg-brand-50 hover:text-brand-700 text-slate-600 rounded-lg border border-slate-200 transition-colors"
+                  >
+                    {sq}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Q&A Chat History with Supporting Citations */}
+          {qaHistory.length > 0 && (
+            <div className="space-y-3">
+              {qaHistory.map((qa, idx) => (
+                <div
+                  key={`${qa.question}-${idx}`}
+                  className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-50/80 to-indigo-50/80 border border-blue-200 shadow-xs space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                      <HelpCircle size={15} className="text-blue-600 flex-shrink-0" />
+                      <span>"{qa.question}"</span>
+                    </span>
+                    <span className="text-[10px] font-bold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-full border border-blue-200 flex-shrink-0">
+                      {qa.confidence}
+                    </span>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-slate-800 leading-relaxed font-medium bg-white/90 p-3.5 rounded-xl border border-blue-100">
+                    {qa.answer}
+                  </p>
+
+                  {qa.evidence && qa.evidence.length > 0 && (
+                    <div className="space-y-1 pt-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800/80 block">
+                        Supporting Passages
+                      </span>
+                      {qa.evidence.map((ev, eIdx) => (
+                        <div
+                          key={eIdx}
+                          className="text-[11px] text-slate-600 bg-white/70 px-2.5 py-1.5 rounded-lg border border-blue-100/80 flex items-start justify-between gap-2"
+                        >
+                          <span className="leading-snug">{ev.text}</span>
+                          <span className="text-[10px] font-bold text-blue-700 whitespace-nowrap flex-shrink-0">
+                            Page {ev.page}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              ))}
             </div>
           )}
 
           {/* DYNAMIC VIEW ACCORDING TO SELECTED MODE */}
           {mode === 'executive' && (
             <div className="space-y-4">
-              {/* Executive Thesis Card */}
               <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft space-y-3">
                 <div className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-full bg-brand-500" />
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Executive Thesis & Strategic Overview
+                    Executive Thesis &amp; Strategic Overview
                   </h4>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
@@ -278,7 +358,6 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
                 </p>
               </div>
 
-              {/* Strategic Highlights Card */}
               <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                   Key Strategic Highlights
@@ -295,10 +374,9 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
                 </div>
               </div>
 
-              {/* Actionable Recommendations */}
               <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Recommended Next Steps
+                  Recommended Next Steps &amp; Focus Areas
                 </h4>
                 <div className="space-y-2">
                   {analysis.recommendations.map((rec, i) => (
@@ -314,7 +392,6 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
 
           {mode === 'bullets' && (
             <div className="space-y-4">
-              {/* Verified Citations List */}
               <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                   Verified Findings with Page Citations
@@ -322,9 +399,7 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
                 <div className="space-y-3">
                   {analysis.citedFindings.map((cf, i) => (
                     <div key={i} className="p-3 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors flex items-start justify-between gap-3">
-                      <p className="text-xs text-slate-700 leading-relaxed flex-1">
-                        • {cf.text}
-                      </p>
+                      <p className="text-xs text-slate-700 leading-relaxed flex-1">• {cf.text}</p>
                       <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200 flex-shrink-0">
                         Page {cf.page}
                       </span>
@@ -333,7 +408,6 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
                 </div>
               </div>
 
-              {/* Quantitative Metrics & Data Points */}
               {analysis.quantitativeMetrics.length > 0 && (
                 <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft space-y-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
@@ -343,27 +417,20 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
                     {analysis.quantitativeMetrics.map((qm, i) => (
                       <div key={i} className="p-3 rounded-xl bg-emerald-50/40 border border-emerald-100">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-bold text-emerald-800">
-                            {qm.metric}
-                          </span>
-                          <span className="text-[10px] font-semibold text-emerald-600">
-                            Page {qm.page}
-                          </span>
+                          <span className="text-xs font-bold text-emerald-800">{qm.metric}</span>
+                          <span className="text-[10px] font-semibold text-emerald-600">Page {qm.page}</span>
                         </div>
-                        <p className="text-[11px] text-slate-600 line-clamp-2">
-                          {qm.context}
-                        </p>
+                        <p className="text-[11px] text-slate-600 line-clamp-2">{qm.context}</p>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Action Items */}
               {analysis.actionItems.length > 0 && (
                 <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft space-y-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Obligations & Action Items
+                    Obligations &amp; Action Items
                   </h4>
                   <div className="space-y-2">
                     {analysis.actionItems.map((act, i) => (
@@ -381,7 +448,6 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
 
           {mode === 'comprehensive' && (
             <div className="space-y-4">
-              {/* Page-by-Page Breakdown */}
               <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                   Document Page-by-Page Breakdown
@@ -403,18 +469,15 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
                 </div>
               </div>
 
-              {/* Glossary of Terms */}
               {analysis.glossary.length > 0 && (
                 <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft space-y-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                    Key Technical Acronyms & Terminology
+                    Key Technical Acronyms &amp; Terminology
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {analysis.glossary.map((g, i) => (
                       <div key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                        <span className="text-xs font-extrabold text-slate-900 block">
-                          {g.term}
-                        </span>
+                        <span className="text-xs font-extrabold text-slate-900 block">{g.term}</span>
                         <span className="text-[10px] text-slate-400">
                           {g.count} occurrences • Page {g.page}
                         </span>
@@ -425,30 +488,6 @@ export const AiSummaryWorkspace: React.FC<AiSummaryWorkspaceProps> = ({
               )}
             </div>
           )}
-
-          {/* Quick Interactive Question Ask Bar in Workspace */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-2">
-            <div className="relative flex-1 w-full">
-              <input
-                type="text"
-                value={localQuestion}
-                onChange={(e) => setLocalQuestion(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleAskQuestion(localQuestion);
-                }}
-                placeholder="Ask any question about this document (e.g. 'What are the main results?')..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-              />
-              <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
-            </div>
-            <button
-              type="button"
-              onClick={() => handleAskQuestion(localQuestion)}
-              className="w-full sm:w-auto px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
-            >
-              Ask AI
-            </button>
-          </div>
         </div>
       )}
     </div>
