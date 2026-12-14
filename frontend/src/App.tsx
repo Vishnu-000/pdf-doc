@@ -3,33 +3,69 @@ import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { HomePage } from './pages/HomePage';
 import { ToolPage } from './pages/ToolPage';
+import { getToolMetadata } from './registry';
+import { updateSeoMetadata } from './lib/seo';
+
+function resolveRouteFromLocation(): string | null {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (path && getToolMetadata(path)) {
+    return path;
+  }
+  const hash = window.location.hash.replace(/^#\/?/, '').replace(/\/+$/, '');
+  if (hash) {
+    return hash;
+  }
+  return path || null;
+}
 
 export const App: React.FC = () => {
   const [currentToolId, setCurrentToolId] = useState<string | null>(() => {
-    const hash = window.location.hash.replace('#/', '').replace('#', '');
-    return hash || null;
+    const resolved = resolveRouteFromLocation();
+    // Upgrade legacy hash URLs (e.g. /#/protect-pdf -> /protect-pdf) for clean canonical URLs
+    if (window.location.hash && resolved) {
+      window.history.replaceState(null, '', `/${resolved}`);
+    }
+    return resolved;
   });
 
-  // Keep URL hash in sync with state
+  const [initialSearchQuery] = useState<string>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('q') || '';
+  });
+
+  // Sync dynamic SEO metadata whenever the active tool changes
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#/', '').replace('#', '');
-      setCurrentToolId(hash || null);
+    const meta = currentToolId ? getToolMetadata(currentToolId) : null;
+    updateSeoMetadata(meta);
+  }, [currentToolId]);
+
+  // Keep History API & legacy hash routes in sync with browser Back/Forward
+  useEffect(() => {
+    const handleRouteChange = () => {
+      setCurrentToolId(resolveRouteFromLocation());
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleRouteChange);
+    window.addEventListener('hashchange', handleRouteChange);
+    return () => {
+      window.removeEventListener('popstate', handleRouteChange);
+      window.removeEventListener('hashchange', handleRouteChange);
+    };
   }, []);
 
   const handleSelectTool = (toolId: string) => {
-    window.location.hash = `#/${toolId}`;
+    if (window.location.pathname !== `/${toolId}`) {
+      window.history.pushState(null, '', `/${toolId}`);
+    }
     setCurrentToolId(toolId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigateHome = () => {
-    window.location.hash = '';
+    if (window.location.pathname !== '/' || window.location.hash) {
+      window.history.pushState(null, '', '/');
+    }
     setCurrentToolId(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -49,7 +85,10 @@ export const App: React.FC = () => {
             onNavigateHome={handleNavigateHome}
           />
         ) : (
-          <HomePage onSelectTool={handleSelectTool} />
+          <HomePage
+            onSelectTool={handleSelectTool}
+            initialSearchQuery={initialSearchQuery}
+          />
         )}
       </main>
 

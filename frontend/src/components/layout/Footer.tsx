@@ -44,13 +44,16 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
                 <ul className="space-y-1.5 text-slate-500">
                   {tools.map((t) => (
                     <li key={t.id}>
-                      <button
-                        type="button"
-                        onClick={() => onSelectTool(t.id)}
+                      <a
+                        href={`/${t.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onSelectTool(t.id);
+                        }}
                         className="hover:text-brand-600 transition-colors text-left"
                       >
                         {t.name}
-                      </button>
+                      </a>
                     </li>
                   ))}
                 </ul>

@@ -1,0 +1,17 @@
+{
+  "name": "PDF-Doc — Privacy-First Online PDF & Office Toolkit",
+  "short_name": "PDF-Doc",
+  "description": "24 free in-browser PDF and Office tools: merge, split, compress, protect, unlock, edit PDF & Word, OCR, compare, and AI chat with zero uploads.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0c8ee9",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

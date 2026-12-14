@@ -14,11 +14,15 @@ import {
 
 interface HomePageProps {
   onSelectTool: (toolId: string) => void;
+  initialSearchQuery?: string;
 }
 
-export const HomePage: React.FC<HomePageProps> = ({ onSelectTool }) => {
+export const HomePage: React.FC<HomePageProps> = ({
+  onSelectTool,
+  initialSearchQuery = '',
+}) => {
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'All'>('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
 
   const filteredTools = ALL_TOOLS_METADATA.filter((tool) => {
     const matchesCategory =
@@ -118,10 +122,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectTool }) => {
             const isClient = tool.mode === 'client';
 
             return (
-              <div
+              <a
                 key={tool.id}
-                onClick={() => onSelectTool(tool.id)}
-                className="group relative bg-white rounded-2xl border border-slate-200/90 hover:border-brand-300 p-6 shadow-soft hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between cursor-pointer hover:-translate-y-1"
+                href={`/${tool.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectTool(tool.id);
+                }}
+                className="group relative bg-white rounded-2xl border border-slate-200/90 hover:border-brand-300 p-6 shadow-soft hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between cursor-pointer hover:-translate-y-1 no-underline"
               >
                 <div className="space-y-4">
                   {/* Icon & Badges */}
@@ -173,7 +181,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectTool }) => {
                     Open <ArrowRight size={13} />
                   </span>
                 </div>
-              </div>
+              </a>
             );
           })}
         </div>
@@ -214,6 +222,35 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectTool }) => {
               <h4 className="text-sm font-bold text-slate-900">No Account or Limits</h4>
               <p className="text-xs text-slate-500 mt-1">
                 No signups, subscriptions, or file caps. Use all {Object.keys(ACTIVE_TOOLS).length} tools unconditionally on any device.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SEO FAQ Section */}
+      <section aria-label="Frequently Asked Questions" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-soft space-y-5">
+          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+            Frequently Asked Questions
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+            <div className="space-y-1.5">
+              <h3 className="font-bold text-slate-900">Are my PDF and Word files uploaded to a server?</h3>
+              <p className="text-slate-600 leading-relaxed">
+                No. All {Object.keys(ACTIVE_TOOLS).length} tools run directly inside your browser memory with zero file uploads.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-bold text-slate-900">Is PDF-Doc free to use without limits?</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Yes. Merge, split, compress, edit PDF &amp; Word, protect, unlock, OCR, compare, and summarize documents for free with no signup.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-bold text-slate-900">Can I edit both PDF and Word (.docx) files?</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Yes. Use Edit PDF &amp; Word to modify PDF text, highlights, redactions, drawings &amp; images, or edit Word blocks &amp; tables and export to DOCX or PDF.
               </p>
             </div>
           </div>
