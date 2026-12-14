@@ -6,7 +6,9 @@
     "pdf-doc-8a5d7": {
       "hosting": {
         "primary": [
-          "pdf-doc-app",
+          "pdf-doc-app"
+        ],
+        "legacy": [
           "pdf-doc-8a5d7"
         ]
       }
