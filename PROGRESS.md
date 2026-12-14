@@ -11,7 +11,7 @@ This document tracks the progress, completed milestones, technical decisions, an
 | **Product Name** | **PDF-Doc** |
 | **Current Stage** | **Phase 1, Phase 2 & Phase 3 Complete (23 Active In-Browser Tools)** |
 | **GitHub Repository** | **[https://github.com/Vishnu-000/pdf-doc](https://github.com/Vishnu-000/pdf-doc)** |
-| **Live Web Application** | **[https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)** (Firebase Hosting) |
+| **Live Web Application** | **[https://pdf-doc-app.web.app](https://pdf-doc-app.web.app)** / **[https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)** (Firebase Hosting) |
 | **Local Dev URL** | `http://localhost:3000/` |
 | **Backend API** | `http://localhost:8000/` (FastAPI + Swagger Docs at `/docs`, Jobs API at `/api/jobs`) |
 | **Unit Test Coverage** | **35 tests passing** across **23 test suites** (Vitest) |
@@ -68,7 +68,7 @@ This document tracks the progress, completed milestones, technical decisions, an
 - [x] **FastAPI Backend:** Health check (`/api/health`), CORS middleware, and API skeleton.
 - [x] **Redis & RQ Worker:** Containerized Redis 7 and RQ task queue worker scaffold (`backend/app/workers/tasks.py`).
 - [x] **Docker Compose:** Multi-service composition (`frontend`, `backend`, `redis`, `worker`).
-- [x] **Hosting Deployment:** Configured for Firebase Hosting (`https://pdf-doc-8a5d7.web.app`) with pure client-side execution across all 23 tools.
+- [x] **Hosting Deployment:** Multi-site Firebase Hosting (`https://pdf-doc-app.web.app` and `https://pdf-doc-8a5d7.web.app`) with pure client-side execution across all 23 tools.
 
 ---
 

@@ -1,7 +1,7 @@
 # PDF-Doc — Modern Web-Based PDF Toolkit
 
 📦 **GitHub Repository:** [https://github.com/Vishnu-000/pdf-doc](https://github.com/Vishnu-000/pdf-doc)  
-🌐 **Live Web Application:** [https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)  
+🌐 **Live Web Application:** [https://pdf-doc-app.web.app](https://pdf-doc-app.web.app) (also mirrored at [https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app))  
 📋 **Implementation & Roadmap Tracker:** See [PROGRESS.md](PROGRESS.md) for full phase breakdown, test matrices, and architecture notes.
 
 > **Current Status:** 🚀 **All 23 Tools Active & 100% In-Browser Ready**  
@@ -41,7 +41,7 @@
 - **PDF & Document Engines:** `pdf-lib`, `pdfjs-dist`, `jszip`, pure TypeScript PDF crypto (`src/lib/pdf-crypto.ts`), and OOXML parser/builder (`src/lib/office-utils.ts`)
 - **Testing & Quality:** Vitest + TypeScript (`tsc -b`) + Oxlint
 - **Optional Backend API & Queue:** FastAPI (Python 3.12) + Uvicorn + `pypdf` + Redis 7 + RQ Worker
-- **Hosting & Deployment:** Firebase Hosting (`https://pdf-doc-8a5d7.web.app`) + Docker Compose
+- **Hosting & Deployment:** Firebase Hosting (`https://pdf-doc-app.web.app` & `https://pdf-doc-8a5d7.web.app`) + Docker Compose
 
 ---
 
@@ -163,7 +163,7 @@ Pdf-Doc-Tool/
 ## 🌐 Deployment & Live Site
 
 The frontend application is deployed to **Firebase Hosting**:
-- **Live URL:** [https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)
+- **Live URL:** [https://pdf-doc-app.web.app](https://pdf-doc-app.web.app) (primary) / [https://pdf-doc-8a5d7.web.app](https://pdf-doc-8a5d7.web.app)
 - **Firebase Project:** `pdf-doc-8a5d7`
 
 To deploy updates manually from the repository root:

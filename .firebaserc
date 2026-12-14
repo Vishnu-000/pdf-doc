@@ -1,5 +1,15 @@
 {
   "projects": {
     "default": "pdf-doc-8a5d7"
+  },
+  "targets": {
+    "pdf-doc-8a5d7": {
+      "hosting": {
+        "primary": [
+          "pdf-doc-app",
+          "pdf-doc-8a5d7"
+        ]
+      }
+    }
   }
 }
