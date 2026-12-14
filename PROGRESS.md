@@ -15,8 +15,8 @@ This document tracks the progress, completed milestones, technical decisions, an
 | **Local Dev URL** | `http://localhost:3000/` |
 | **Backend API** | `http://localhost:8000/` (FastAPI + Swagger Docs at `/docs`, Jobs API at `/api/jobs`) |
 | **Unit Test Coverage** | **38 tests passing** across **24 test suites** (Vitest) |
-| **Production Build** | **Passing** (`tsc -b && vite build` in ~7.25s) |
-| **Client Privacy** | **100% In-Browser Execution** (Encryption, decryption, Office conversions, OCR, comparison, batch processing, and AI intelligence run locally without cloud dependency) |
+| **Production Build** | **Passing** (`tsc -b && vite build` in ~8.45s) |
+| **Client Privacy** | **100% In-Browser Execution** (Interactive PDF & Word editing, encryption, decryption, Office conversions, OCR, comparison, batch processing, and AI intelligence run locally without cloud dependency) |
 
 ---
 
@@ -69,7 +69,7 @@ This document tracks the progress, completed milestones, technical decisions, an
 - [x] **FastAPI Backend:** Health check (`/api/health`), CORS middleware, and API skeleton.
 - [x] **Redis & RQ Worker:** Containerized Redis 7 and RQ task queue worker scaffold (`backend/app/workers/tasks.py`).
 - [x] **Docker Compose:** Multi-service composition (`frontend`, `backend`, `redis`, `worker`).
-- [x] **Hosting Deployment:** Multi-site Firebase Hosting (`https://pdf-doc-app.web.app` and `https://pdf-doc-8a5d7.web.app`) with pure client-side execution across all 23 tools.
+- [x] **Hosting Deployment:** Multi-site Firebase Hosting (`https://pdf-doc-app.web.app` and `https://pdf-doc-8a5d7.web.app`) with pure client-side execution across all 24 tools.
 
 ---
 
@@ -103,6 +103,8 @@ This document tracks the progress, completed milestones, technical decisions, an
   - [x] **Excel to PDF (`excel-to-pdf`)** — XLSX/CSV/TSV parser & auto-sized table PDF renderer.
   - [x] **PowerPoint to PDF (`ppt-to-pdf`)** — PPTX slide parser & 16:9 / 4:3 PDF renderer.
   - [x] **PDF to Word (`pdf-to-word`)** — Layout-aware PDF text & heading extractor producing `.docx` archives.
+- [x] **Advanced Interactive Document Editor (`doc-editor`):** Visual PDF editor (click-to-edit existing text lines, add text boxes, highlight, redact, freehand draw, insert images, rotate/delete pages, Find & Replace) and structured Word (`.docx`) block & table editor exporting to `.docx` or `.pdf`.
+- [x] **SEO & Web Discoverability:** Clean History API URLs (`/<tool-id>`), dynamic per-route `<title>` / meta / canonical / Open Graph / Twitter / Schema.org JSON-LD (`src/lib/seo.ts`), FAQ section, `robots.txt`, `sitemap.xml`, `site.webmanifest`, and `1200x630` `og-image.png`.
 
 ---
 

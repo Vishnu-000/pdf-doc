@@ -33,13 +33,14 @@
   - **Batch Process PDFs:** Bulk rotate, watermark, page-number, compress, or password-protect multiple PDFs into a `.zip` archive.
   - **AI Document Chat:** BM25 + MMR + intent-aware Q&A engine with multi-passage supporting citations, Executive Briefing, Verified Findings & Metrics, Comprehensive Digest, and tailored PDF report export.
 - **Polished UI/UX Design System:** Dynamic MegaMenu catalog with outside-click and `Escape` dismissal, decoupled `PageGrid` preview/select modes, and bidirectional range inputs (`1-3, 5`).
+- **SEO & Web Discoverability:** Clean History API tool URLs (`/<tool-id>`) with automatic legacy hash redirects, dynamic per-route metadata, canonical URLs, Open Graph & Twitter cards, Schema.org JSON-LD (`WebSite`, `SoftwareApplication`, `WebApplication`, `BreadcrumbList`, `FAQPage`), `robots.txt`, `sitemap.xml`, `site.webmanifest`, and `og-image.png`.
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v3.4 + Lucide Icons
-- **PDF & Document Engines:** `pdf-lib`, `pdfjs-dist`, `jszip`, pure TypeScript PDF crypto (`src/lib/pdf-crypto.ts`), and OOXML parser/builder (`src/lib/office-utils.ts`)
+- **PDF & Document Engines:** `pdf-lib`, `pdfjs-dist`, `jszip`, pure TypeScript PDF crypto (`src/lib/pdf-crypto.ts`), OOXML parser/builder (`src/lib/office-utils.ts`), and dynamic SEO manager (`src/lib/seo.ts`)
 - **Testing & Quality:** Vitest + TypeScript (`tsc -b`) + Oxlint
 - **Optional Backend API & Queue:** FastAPI (Python 3.12) + Uvicorn + `pypdf` + Redis 7 + RQ Worker
 - **Hosting & Deployment:** Firebase Hosting (`https://pdf-doc-app.web.app` & `https://pdf-doc-8a5d7.web.app`) + Docker Compose
@@ -146,7 +147,11 @@ Pdf-Doc-Tool/
 └── frontend/                      # React + Vite + TypeScript + Tailwind CSS
     ├── public/
     │   ├── pdf.worker.min.mjs     # Standalone PDF.js worker
-    │   └── favicon.svg            # Brand icon
+    │   ├── favicon.svg            # Brand icon
+    │   ├── og-image.png           # 1200x630 Open Graph social share preview
+    │   ├── robots.txt             # Search crawler directives
+    │   ├── sitemap.xml            # Sitemap covering Home & all 24 tool URLs
+    │   └── site.webmanifest       # PWA manifest
     ├── src/
     │   ├── components/
     │   │   ├── common/            # Dropzone, FileList, PageGrid, ProgressBar, Icon
@@ -154,9 +159,9 @@ Pdf-Doc-Tool/
     │   │   └── shell/             # ToolShell 4-step wizard
     │   ├── registry/              # Central registry & category definitions
     │   ├── tools/                 # 24 self-contained tool modules (metadata, logic, tests, Component)
-    │   ├── lib/                   # pdf-renderer, pdf-crypto, office-utils, zip-utils, file-utils
+    │   ├── lib/                   # pdf-renderer, pdf-crypto, office-utils, seo, zip-utils, file-utils
     │   ├── pages/                 # HomePage, ToolPage
-    │   └── App.tsx                # Client hash router & state
+    │   └── App.tsx                # Clean History API router + legacy hash redirects & SEO sync
     └── vite.config.ts
 ```
 
