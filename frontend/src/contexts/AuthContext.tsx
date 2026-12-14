@@ -3,6 +3,10 @@ import {
   User,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updateProfile,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../lib/firebase';
@@ -12,6 +16,9 @@ interface AuthContextValue {
   loading: boolean;
   authError: string | null;
   signInWithGoogle: () => Promise<User | null>;
+  signInWithEmail: (email: string, password: string) => Promise<User | null>;
+  signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<User | null>;
+  resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   clearAuthError: () => void;
 }
@@ -21,11 +28,14 @@ const AuthContext = createContext<AuthContextValue>({
   loading: false,
   authError: null,
   signInWithGoogle: async () => null,
+  signInWithEmail: async () => null,
+  signUpWithEmail: async () => null,
+  resetPassword: async () => {},
   signOut: async () => {},
   clearAuthError: () => {},
 });
 
-function mapFirebaseAuthError(err: any): string {
+export function mapFirebaseAuthError(err: any): string {
   const code = err?.code || '';
   if (code === 'auth/popup-closed-by-user') {
     return 'Google sign-in popup was closed before completing sign-in.';
@@ -34,12 +44,27 @@ function mapFirebaseAuthError(err: any): string {
     return 'Popup was blocked by your browser. Please allow popups for this site and try again.';
   }
   if (code === 'auth/unauthorized-domain') {
-    return `Domain "${window.location.hostname}" is not yet added to Firebase Auth Authorized Domains.`;
+    return `Domain "${typeof window !== 'undefined' ? window.location.hostname : ''}" is not yet added to Firebase Auth Authorized Domains.`;
   }
   if (code === 'auth/configuration-not-found' || code === 'auth/operation-not-allowed') {
-    return 'Google Sign-In provider needs to be enabled in Firebase Console → Authentication → Sign-in method.';
+    return 'This sign-in provider needs to be enabled in Firebase Console → Authentication → Sign-in method.';
   }
-  return err?.message || 'Failed to sign in with Google.';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    return 'Invalid email or password. Please check your credentials and try again.';
+  }
+  if (code === 'auth/email-already-in-use') {
+    return 'An account with this email already exists. Switch to Sign In instead.';
+  }
+  if (code === 'auth/weak-password') {
+    return 'Password should be at least 6 characters long.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Please enter a valid email address.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Too many failed attempts. Please wait a moment and try again.';
+  }
+  return err?.message || 'Authentication failed. Please try again.';
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -73,6 +98,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const signInWithEmail = async (email: string, password: string): Promise<User | null> => {
+    if (!auth) return null;
+    try {
+      setAuthError(null);
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      setUser(cred.user);
+      return cred.user;
+    } catch (err: any) {
+      const msg = mapFirebaseAuthError(err);
+      setAuthError(msg);
+      throw new Error(msg);
+    }
+  };
+
+  const signUpWithEmail = async (
+    email: string,
+    password: string,
+    displayName?: string
+  ): Promise<User | null> => {
+    if (!auth) return null;
+    try {
+      setAuthError(null);
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      if (displayName && displayName.trim()) {
+        await updateProfile(cred.user, { displayName: displayName.trim() });
+      }
+      setUser(cred.user);
+      return cred.user;
+    } catch (err: any) {
+      const msg = mapFirebaseAuthError(err);
+      setAuthError(msg);
+      throw new Error(msg);
+    }
+  };
+
+  const resetPassword = async (email: string): Promise<void> => {
+    if (!auth) return;
+    try {
+      setAuthError(null);
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch (err: any) {
+      const msg = mapFirebaseAuthError(err);
+      setAuthError(msg);
+      throw new Error(msg);
+    }
+  };
+
   const signOut = async () => {
     if (!auth) return;
     setAuthError(null);
@@ -84,7 +156,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, authError, signInWithGoogle, signOut, clearAuthError }}
+      value={{
+        user,
+        loading,
+        authError,
+        signInWithGoogle,
+        signInWithEmail,
+        signUpWithEmail,
+        resetPassword,
+        signOut,
+        clearAuthError,
+      }}
     >
       {children}
     </AuthContext.Provider>

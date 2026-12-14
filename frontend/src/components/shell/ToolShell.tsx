@@ -66,7 +66,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
   initialOptions = {},
   onBackToHome,
 }) => {
-  const { user, signInWithGoogle } = useAuth();
+  const { user } = useAuth();
   const [stage, setStage] = useState<Stage>('upload');
   const [files, setFiles] = useState<File[]>([]);
   const [options, setOptions] = useState<any>(initialOptions);
@@ -77,6 +77,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
   const [result, setResult] = useState<ToolExecutionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isVaultPickerOpen, setIsVaultPickerOpen] = useState(false);
+  const [isResultAuthOpen, setIsResultAuthOpen] = useState(false);
   const [savingToVault, setSavingToVault] = useState(false);
   const [savedToVault, setSavedToVault] = useState(false);
   const [vaultError, setVaultError] = useState<string | null>(null);
@@ -127,20 +128,14 @@ export const ToolShell: React.FC<ToolShellProps> = ({
   const handleSaveResultToVault = async () => {
     if (!result) return;
     setVaultError(null);
-    let activeUser = user;
-    if (!activeUser) {
-      try {
-        activeUser = await signInWithGoogle();
-      } catch (err: any) {
-        setVaultError(err?.message || 'Google sign-in failed.');
-        return;
-      }
+    if (!user) {
+      setIsResultAuthOpen(true);
+      return;
     }
-    if (!activeUser) return;
     setSavingToVault(true);
     try {
       await saveBlobToVault(
-        activeUser.uid,
+        user.uid,
         result.blob,
         result.filename,
         'Important',
@@ -208,7 +203,7 @@ export const ToolShell: React.FC<ToolShellProps> = ({
                 <span>
                   {user
                     ? 'Or pick a saved PDF from My Cloud Vault'
-                    : 'Sign in with Google to load saved PDFs from Cloud Vault'}
+                    : 'Sign in (Google / Email) to load saved PDFs from Cloud Vault'}
                 </span>
               </button>
             </div>
@@ -560,9 +555,14 @@ export const ToolShell: React.FC<ToolShellProps> = ({
                   ? 'Saved to My Cloud Vault!'
                   : user
                   ? 'Save to My Cloud Vault'
-                  : 'Sign in with Google to Save Online'}
+                  : 'Sign in (Google / Email) to Save Online'}
               </span>
             </button>
+
+            <VaultModal
+              isOpen={isResultAuthOpen}
+              onClose={() => setIsResultAuthOpen(false)}
+            />
 
             {vaultError && (
               <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-left">

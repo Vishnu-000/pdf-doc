@@ -34,7 +34,7 @@
   - **AI Document Chat:** BM25 + MMR + intent-aware Q&A engine with multi-passage supporting citations, Executive Briefing, Verified Findings & Metrics, Comprehensive Digest, and tailored PDF report export.
 - **Polished UI/UX Design System:** Dynamic MegaMenu catalog with outside-click and `Escape` dismissal, decoupled `PageGrid` preview/select modes, and bidirectional range inputs (`1-3, 5`).
 - **SEO & Web Discoverability:** Clean History API tool URLs (`/<tool-id>`) with automatic legacy hash redirects, dynamic per-route metadata, canonical URLs, Open Graph & Twitter cards, Schema.org JSON-LD (`WebSite`, `SoftwareApplication`, `WebApplication`, `BreadcrumbList`, `FAQPage`), `robots.txt`, `sitemap.xml`, `site.webmanifest`, and `og-image.png`.
-- **Google Sign-In & Online Cloud Vault:** Optional Firebase Google Sign-In (`src/contexts/AuthContext.tsx`) and per-user Cloud Vault (`src/lib/cloud-vault.ts`, `VaultModal`) backed by Firebase Storage / chunked Firestore with strict per-user `firestore.rules` and `storage.rules` so users can store repeated templates and important PDFs online and load/save them right from `ToolShell`.
+- **Google & Email/Password Sign-In + Online Cloud Vault:** Optional Firebase Authentication (`src/contexts/AuthContext.tsx`) supporting Google Sign-In, Email/Password Sign-In, Account Creation, and Password Reset, paired with a per-user Cloud Vault (`src/lib/cloud-vault.ts`, `VaultModal`) backed by Firebase Storage / chunked Firestore and strict per-user `firestore.rules` and `storage.rules` so users can store repeated templates and important PDFs online and load/save them right from `ToolShell`.
 
 ---
 
@@ -161,7 +161,7 @@ Pdf-Doc-Tool/
     │   │   ├── layout/            # Header, MegaMenu, Footer
     │   │   ├── shell/             # ToolShell 4-step wizard + Cloud Vault save/pick
     │   │   └── vault/             # VaultModal (My Online PDF Vault)
-    │   ├── contexts/              # AuthContext (Google Sign-In state)
+    │   ├── contexts/              # AuthContext (Google & Email/Password Sign-In state)
     │   ├── registry/              # Central registry & category definitions
     │   ├── tools/                 # 24 self-contained tool modules (metadata, logic, tests, Component)
     │   ├── lib/                   # pdf-renderer, pdf-crypto, office-utils, seo, firebase, cloud-vault, zip-utils, file-utils

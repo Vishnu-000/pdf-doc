@@ -105,7 +105,7 @@ This document tracks the progress, completed milestones, technical decisions, an
   - [x] **PDF to Word (`pdf-to-word`)** — Layout-aware PDF text & heading extractor producing `.docx` archives.
 - [x] **Advanced Interactive Document Editor (`doc-editor`):** Visual PDF editor (click-to-edit existing text lines, add text boxes, highlight, redact, freehand draw, insert images, rotate/delete pages, Find & Replace) and structured Word (`.docx`) block & table editor exporting to `.docx` or `.pdf`.
 - [x] **SEO & Web Discoverability:** Clean History API URLs (`/<tool-id>`), dynamic per-route `<title>` / meta / canonical / Open Graph / Twitter / Schema.org JSON-LD (`src/lib/seo.ts`), FAQ section, `robots.txt`, `sitemap.xml`, `site.webmanifest`, and `1200x630` `og-image.png`.
-- [x] **Google Sign-In & Online PDF Vault:** Firebase Authentication (`GoogleAuthProvider`) + Cloud Storage / chunked Firestore fallback (`src/lib/cloud-vault.ts`, `src/components/vault/VaultModal.tsx`, `src/contexts/AuthContext.tsx`) with per-user `firestore.rules` and `storage.rules`, allowing users to save outputs and load repeated/important PDFs directly in `ToolShell`.
+- [x] **Google & Email/Password Sign-In + Online PDF Vault:** Firebase Authentication (`GoogleAuthProvider` + Email/Password Sign-In, Create Account, Password Reset) + Cloud Storage / chunked Firestore fallback (`src/lib/cloud-vault.ts`, `src/components/vault/VaultModal.tsx`, `src/contexts/AuthContext.tsx`) with per-user `firestore.rules` and `storage.rules`, allowing users to save outputs and load repeated/important PDFs directly in `ToolShell`.
 
 ---
 
@@ -118,4 +118,4 @@ This document tracks the progress, completed milestones, technical decisions, an
 | **2026-10-25** | **Production Deployment** | Deployed to Firebase Hosting. |
 | **2026-10-28** | **Phase 2 Completion + Phase 3 Launch** | Built and registered `repair-pdf`, automated backend cleanup, and launched `ai-summary` (23 passing tests across 16 suites). |
 | **2026-10-28** | **UI/UX & AI Document Intelligence Overhaul** | Fixed MegaMenu toggle, decoupled `PageGrid` preview/select, added 3 AI summary depth pipelines; 25 tests passing across 16 suites. |
-| **2026-12-14** | **Google Sign-In & Online PDF Cloud Vault** | Added Firebase Google Authentication, `My Online PDF Vault` modal (`VaultModal`), per-user `firestore.rules` & `storage.rules`, and `ToolShell` integration for saving results and loading repeated/important PDFs; 40 tests passing across 25 suites. |
+| **2026-12-14** | **Google & Email Sign-In + Online PDF Cloud Vault** | Added Firebase Google & Email/Password Authentication (Sign-In, Sign-Up, Password Reset), `My Online PDF Vault` modal (`VaultModal`), per-user `firestore.rules` & `storage.rules`, and `ToolShell` integration for saving results and loading repeated/important PDFs; 40 tests passing across 25 suites. |

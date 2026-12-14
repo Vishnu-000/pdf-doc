@@ -23,6 +23,10 @@ import {
   X,
   AlertCircle,
   FolderCheck,
+  Mail,
+  Lock,
+  User as UserIcon,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface VaultModalProps {
@@ -64,16 +68,33 @@ export const VaultModal: React.FC<VaultModalProps> = ({
   onClose,
   onPickFileForTool,
 }) => {
-  const { user, signInWithGoogle, signOut, authError } = useAuth();
+  const {
+    user,
+    signInWithGoogle,
+    signInWithEmail,
+    signUpWithEmail,
+    resetPassword,
+    signOut,
+    authError,
+    clearAuthError,
+  } = useAuth();
   const [docs, setDocs] = useState<VaultDocument[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyDocId, setBusyDocId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [filterTag, setFilterTag] = useState<'All' | 'Starred' | VaultTag>('All');
   const [uploadTag, setUploadTag] = useState<VaultTag>('Important');
   const [search, setSearch] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Email/Password auth form state
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const loadDocs = async () => {
     if (!user) return;
@@ -96,6 +117,50 @@ export const VaultModal: React.FC<VaultModalProps> = ({
   }, [isOpen, user?.uid]);
 
   if (!isOpen) return null;
+
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMsg(null);
+    clearAuthError();
+
+    if (!email.trim() || !password) {
+      setError('Please enter both email and password.');
+      return;
+    }
+
+    setAuthSubmitting(true);
+    try {
+      if (authMode === 'signup') {
+        await signUpWithEmail(email, password, displayName);
+      } else {
+        await signInWithEmail(email, password);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Authentication failed.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError(null);
+    setInfoMsg(null);
+    clearAuthError();
+    if (!email.trim()) {
+      setError('Enter your email address above first to receive a password reset link.');
+      return;
+    }
+    setAuthSubmitting(true);
+    try {
+      await resetPassword(email);
+      setInfoMsg(`Password reset email sent to ${email.trim()}. Check your inbox.`);
+    } catch (err: any) {
+      setError(err?.message || 'Could not send password reset email.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
 
   const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user || !e.target.files?.length) return;
@@ -188,7 +253,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -200,7 +265,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
                 My Online PDF Vault
               </h2>
               <p className="text-xs text-slate-500">
-                Store repeated templates and important PDFs in your Google account
+                Store repeated templates and important PDFs in your account
               </p>
             </div>
           </div>
@@ -222,27 +287,158 @@ export const VaultModal: React.FC<VaultModalProps> = ({
             </div>
           )}
 
+          {infoMsg && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2">
+              <CheckCircle2 size={16} className="text-emerald-600 flex-shrink-0 mt-0.5" />
+              <span>{infoMsg}</span>
+            </div>
+          )}
+
           {!user ? (
-            <div className="py-10 text-center space-y-5 max-w-md mx-auto">
-              <div className="w-16 h-16 rounded-2xl bg-blue-50 text-brand-600 flex items-center justify-center mx-auto">
-                <FolderCheck size={32} />
-              </div>
-              <div className="space-y-2">
+            <div className="py-4 max-w-md mx-auto space-y-5">
+              <div className="text-center space-y-2">
+                <div className="w-14 h-14 rounded-2xl bg-blue-50 text-brand-600 flex items-center justify-center mx-auto">
+                  <FolderCheck size={28} />
+                </div>
                 <h3 className="text-lg font-bold text-slate-900">
-                  Sign in with Google to Access Your Cloud Vault
+                  Sign in to Your Cloud PDF Vault
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Keep important PDFs, letterheads, contracts, and frequently edited templates saved online in your personal account and load them into any of the 24 tools in one click.
+                  Keep important PDFs, letterheads, contracts, and frequently edited templates saved online and load them into any of the 24 tools in one click.
                 </p>
               </div>
+
+              {/* Google Sign-In Button */}
               <button
                 type="button"
-                onClick={() => signInWithGoogle().catch(() => {})}
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-white border border-slate-300 hover:border-slate-400 hover:bg-slate-50 text-slate-800 font-bold text-sm shadow-sm transition-all"
+                disabled={authSubmitting}
+                onClick={() => {
+                  setError(null);
+                  setInfoMsg(null);
+                  signInWithGoogle().catch(() => {});
+                }}
+                className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-white border border-slate-300 hover:border-slate-400 hover:bg-slate-50 text-slate-800 font-bold text-sm shadow-sm transition-all"
               >
                 <GoogleLogo size={18} />
-                <span>Sign in with Google</span>
+                <span>Continue with Google</span>
               </button>
+
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-slate-200" />
+                <span className="flex-shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Or with Email
+                </span>
+                <div className="flex-grow border-t border-slate-200" />
+              </div>
+
+              {/* Sign In / Create Account Tabs */}
+              <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('signin');
+                    setError(null);
+                    setInfoMsg(null);
+                    clearAuthError();
+                  }}
+                  className={`py-2 rounded-lg transition-all ${
+                    authMode === 'signin'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('signup');
+                    setError(null);
+                    setInfoMsg(null);
+                    clearAuthError();
+                  }}
+                  className={`py-2 rounded-lg transition-all ${
+                    authMode === 'signup'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+
+              {/* Email / Password Form */}
+              <form onSubmit={handleEmailSubmit} className="space-y-3">
+                {authMode === 'signup' && (
+                  <div className="relative">
+                    <UserIcon
+                      size={15}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Full name (optional)"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                    />
+                  </div>
+                )}
+
+                <div className="relative">
+                  <Mail
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Email address"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                  />
+                </div>
+
+                <div className="relative">
+                  <Lock
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={authMode === 'signup' ? 'Password (min 6 characters)' : 'Password'}
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                  />
+                </div>
+
+                {authMode === 'signin' && (
+                  <div className="text-right">
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      className="text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authSubmitting}
+                  className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-2"
+                >
+                  {authSubmitting && <Loader2 size={14} className="animate-spin" />}
+                  <span>
+                    {authMode === 'signup' ? 'Create Account & Open Vault' : 'Sign In with Email'}
+                  </span>
+                </button>
+              </form>
             </div>
           ) : (
             <>
@@ -252,7 +448,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
                   {user.photoURL ? (
                     <img
                       src={user.photoURL}
-                      alt={user.displayName || 'Google account'}
+                      alt={user.displayName || 'Account avatar'}
                       className="w-9 h-9 rounded-full border border-slate-200"
                     />
                   ) : (
@@ -262,7 +458,7 @@ export const VaultModal: React.FC<VaultModalProps> = ({
                   )}
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900 truncate">
-                      {user.displayName || 'Google User'}
+                      {user.displayName || user.email || 'Signed-in User'}
                     </p>
                     <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
                   </div>

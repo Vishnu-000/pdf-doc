@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectTool,
   onOpenVault,
 }) => {
-  const { user, signInWithGoogle } = useAuth();
+  const { user } = useAuth();
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -241,9 +241,9 @@ export const Header: React.FC<HeaderProps> = ({
             ) : (
               <button
                 type="button"
-                onClick={() => signInWithGoogle().catch(() => onOpenVault())}
+                onClick={onOpenVault}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold shadow-xs transition-all"
-                title="Sign in with Google to save repeated & important PDFs online"
+                title="Sign in with Google or Email to save repeated & important PDFs online"
               >
                 <GoogleLogo size={14} />
                 <span className="hidden sm:inline">Sign in</span>
